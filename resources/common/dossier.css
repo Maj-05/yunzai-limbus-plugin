@@ -1,0 +1,57 @@
+/* 仅供战术面板引用；其他档案沿用明亮主题。 */
+#container {
+  --ink:#f6eedf; --panel:#212223; --gold:#f0c47d; --secondary:#bcb5aa; --edge:#494238;
+  background:radial-gradient(ellipse at top right,#342d23,transparent 540px),#141517;
+  border-top:5px solid #cca365; color:var(--ink); font-variant-numeric:tabular-nums;
+}
+#container .docket {
+  display:flex; align-items:center; gap:16px; margin-bottom:18px;
+  font:600 14px/1.2 Consolas,monospace; letter-spacing:2px; color:var(--gold);
+}
+.docket:after {
+  content:""; height:8px; flex:1;
+  background:repeating-linear-gradient(120deg,#b58c4d 0 4px,transparent 4px 8px);
+}
+#container .card,#container .s-card { border-radius:2px; border-color:var(--edge); }
+#container .card-title {
+  font-size:19px; line-height:1.2; border:none; padding:0; margin-bottom:14px; color:var(--gold);
+}
+#container .card-title small { font:13px sans-serif; letter-spacing:0; color:var(--secondary); }
+#container .head-box .label, #container .copyright { color:var(--secondary); font-size:14px; }
+#container .badge,#container .s-badge { border-radius:2px; font-size:13px; }
+#container .slot {
+  padding:2px 8px; font-size:14px; background:#e6ba74; color:#161513; border-radius:1px; font-weight:bold;
+}
+#container .coins { color:var(--gold); letter-spacing:3px; font-size:13px; }
+#container .sd-coin { color:#efd5a0; border-left:2px solid #967448; padding-left:8px; }
+#container .art-banner {
+  background:linear-gradient(135deg,#352f23,#171819); border-radius:0; border-color:#856638;
+  display:grid; min-height:168px;
+}
+#container .art-img, #container .art-overlay { grid-area:1/1; }
+#container .art-overlay {
+  position:relative; align-self:end; padding:52px 22px 18px;
+  background:linear-gradient(transparent,#0b0b0ce8 58%,#0b0b0c);
+}
+#container .art-overlay .title { line-height:1.25; text-shadow:0 2px 5px #090909; }
+#container .stat { padding:10px 6px; border-radius:1px; background:#18191b; }
+#container .stat:first-child { flex:1.6; }
+#container .stat .v { font: bold 30px/1.2 Consolas,monospace; }
+#container .stat .k,#container .stat .s,#container .stat .lv-tag,#container .resist .rt {
+  color:var(--secondary); font-size:14px; background:none; padding:0;
+}
+#container .stat .lv-tag { margin:0 5px; }
+#container .resist { border:0; background:none; padding:0; font-size:16px; }
+#container .resist .rv { color:var(--ink); }
+#container .weak .rv { color:#ff9583; }
+#container .resist.resist:not(.normal):not(.weak) .rv { color:#8ed9c7; }
+#container .skill,#container .passive {
+  padding:14px 16px; border:none; border-radius:0; background:#18191a;
+  border-left:4px solid var(--sin,var(--gold));
+}
+#container .skill:last-child,#container .passive:last-child { margin-bottom:0; }
+#container .skill-name { font-size:18px; }
+#container .skill-desc,#container .sd-line { color:#dbd5cb; font-size:16px; line-height:1.7; }
+#container .skill-desc .sd-coin { color:#efd5a0; }
+#container .skill-nums { display:flex; align-items:center; gap:12px; margin:8px 0; font-size:14px; }
+#container .skill-nums strong { margin-left:auto; color:var(--gold); font:bold 22px Consolas,monospace; }

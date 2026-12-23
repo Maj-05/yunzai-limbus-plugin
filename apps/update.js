@@ -1,5 +1,6 @@
 import { rulePrefix } from '../utils/common.js'
-import db from '../lib/db.mjs'
+import db, { DB } from '../lib/db.mjs'
+import { artLocal } from '../lib/cards.mjs'
 import { checkDataAge } from '../lib/version_check.mjs'
 import { PLUGIN_ROOT } from '../lib/constants.mjs'
 import { execFile } from 'node:child_process'
@@ -66,6 +67,70 @@ export function validateGitUrl (value) {
 }
 
 let updating = false
+let lastCheck
+const categories = { personalities: '人格', egos: 'E.G.O', enemies: '敌人', egogifts: '饰品' }
+
+export function additionsReport (data, page = 1) {
+  const changes = data.meta?.additions
+  if (!changes) return '暂无可对比的更新记录。下次重建图鉴后可查看新增内容。'
+  const rows = []
+  for (const [key, label] of Object.entries(categories)) {
+    const ids = new Set(changes[key] || [])
+    for (const item of data[key]) {
+      if (ids.has(item.id)) rows.push(`${label} ${item.id} · ${item.name || '未命名'}`)
+    }
+  }
+  if (!rows.length) return '最近一次图鉴更新没有新增条目。'
+  const pages = Math.ceil(rows.length / 10)
+  const current = Math.min(pages, Math.max(1, page))
+  const start = (current - 1) * 10
+  const lines = [`【最近新增】共 ${rows.length} 条 · ${current}/${pages}`, ...rows.slice(start, start + 10)]
+  if (current < pages) lines.push(`下一页：#limbus新增 ${current + 1}`)
+  return lines.join('\n')
+}
+
+export function checkReport (data, local = artLocal) {
+  const issues = []
+  for (const [key, label] of Object.entries(categories)) {
+    const rows = data[key]
+    if (!rows.length) issues.push(label + '为空')
+    if (new Set(rows.map(r => r.id)).size !== rows.length) issues.push(label + ' ID 重复')
+    if (rows.some(r => r.id < 0)) issues.push(label + ' ID 为负数')
+  }
+  if (!Object.keys(data.skills).length || !Object.keys(data.passives).length) issues.push('技能或被动文本为空')
+  const missing = new Set()
+  for (const p of data.personalities) {
+    if (!Array.isArray(p.skills)) { issues.push('人格技能格式异常'); break }
+    for (const skill of p.skills) {
+      if (skill?.skillId > 0 && !data.skills[skill.skillId]?.name) missing.add(skill.skillId)
+    }
+  }
+  const coverage = (rows, kind) => `${rows.filter(row => local(row.id, kind)).length}/${rows.length}`
+  return [
+    `【图鉴自检】Node ${process.version}${Number(process.versions.node.split('.')[0]) < 20 ? '（需升级至 20+）' : ''}`,
+    issues.length ? issues.join('；') : '核心数据表及条目 ID 正常',
+    `人格攻击技能缺名：${missing.size} 条`,
+    `本地立绘：普通 ${coverage(data.personalities, 'normal')} · 同步 ${coverage(data.personalities, 'gacksung')} · E.G.O ${coverage(data.egos, 'awaken_profile')}`,
+    '仅统计本地缓存，未检测远程图床。'
+  ].join('\n')
+}
+
+export async function updateArt (run = execAsync) {
+  try {
+    const { stdout } = await run(process.execPath, [path.join(PLUGIN_ROOT, 'scripts', 'fetch_art.mjs'), '--allow-network'], {
+      cwd: PLUGIN_ROOT, timeout: 600000, maxBuffer: 1024 * 1024, windowsHide: true
+    }).catch(error => {
+      if (error.code === 2) return error
+      throw error
+    })
+    const { downloaded, existed, failed } = JSON.parse(stdout)
+    return `\n立绘缓存：已下载 ${downloaded} · 已有 ${existed} · 失败 ${failed}` +
+      (failed ? '\n可再次执行 #limbus更新 重试缺失立绘。' : '')
+  } catch (error) {
+    globalThis.logger?.error?.('[limbus-plugin] 立绘缓存失败: ' + error.message)
+    return '\n立绘缓存未完成，请查看日志；图鉴数据已保存。'
+  }
+}
 
 export class LimbusUpdate extends plugin {
   constructor() {
@@ -79,10 +144,29 @@ export class LimbusUpdate extends plugin {
         { reg: `^${rulePrefix}limbus强制更新$`, fnc: 'update', permission: 'master' },
         { reg: `^${rulePrefix}limbus版本$`, fnc: 'version' },
         { reg: `^${rulePrefix}limbus更新记录$`, fnc: 'changelog' },
+        { reg: `^${rulePrefix}limbus新增(?:\\s*第?\\d+页?)?$`, fnc: 'additions' },
+        { reg: `^${rulePrefix}limbus自检$`, fnc: 'diagnose' },
         { reg: `^${rulePrefix}图鉴状态$`, fnc: 'status' }
       ]
     })
     this._running = false
+  }
+
+  async additions() {
+    const page = Number(this.e.msg.match(/(\d+)页?$/)?.[1] || 1)
+    await this.reply(db.load() ? additionsReport(db, page) : '图鉴数据未就绪')
+    return true
+  }
+
+  async diagnose() {
+    // 重新检查磁盘文件，不把已加载的内存快照误判为磁盘完好。
+    if (!lastCheck || Date.now() - lastCheck.time > 60000) {
+      const current = new DB()
+      const text = current.load() ? checkReport(current) : '核心数据读取失败，请检查 resources/data 文件和日志。'
+      lastCheck = { time: Date.now(), text }
+    }
+    await this.reply(lastCheck.text)
+    return true
   }
 
   async status() {
@@ -102,8 +186,9 @@ export class LimbusUpdate extends plugin {
     if (s.builtAt) body.push(`构建时间: ${s.builtAt}`)
     if (age.sourceVersion) {
       body.push(`数据版本: ${age.sourceVersion}（${age.label}）`)
-      if (age.stale) body.push(`⚠ 数据已 ${age.days} 天未更新，可能缺新人格/技能，建议管理员执行 #limbus更新 重建数据。`)
-    }
+      if (age.stale) body.push(`⚠ 数据已 ${age.days} 天未更新，请管理员更新数据源后执行 #limbus更新。离线重建不会刷新上游日期。`)
+    } else body.push('数据版本: 未知（缺少上游提交日期）')
+    if (db.meta.translationVersion) body.push('中文文本版本: ' + db.meta.translationVersion)
     await this.reply(body.join('\n'))
     return true
   }
@@ -191,14 +276,13 @@ export class LimbusUpdate extends plugin {
       if (!db.load()) throw new Error('更新后的数据无法载入')
       let artLine = ''
       if (online && !onlyData && cfg.downloadArt === true) {
-        await execAsync(process.execPath, [path.join(PLUGIN_ROOT, 'scripts', 'fetch_art.mjs'), '--allow-network'], { cwd: PLUGIN_ROOT, timeout: 600000, maxBuffer: 1024 * 1024, windowsHide: true })
-        artLine = '\n立绘缓存更新完成'
+        artLine = await updateArt()
       }
       await this.reply(`图鉴本地数据更新完成\n人格: ${result.personalities} · E.G.O: ${result.egos} · 敌人: ${result.enemies} · 饰品: ${result.egogifts}` + artLine + (!online ? '\n离线模式：未访问网络。' : ''))
     } catch (error) {
       globalThis.logger?.error('[limbus-plugin] 更新失败: ' + error.message)
       await this.reply('更新失败，已停止：' + error.message)
-    } finally { updating = false }
+    } finally { updating = false; lastCheck = null }
     return true
   }
 

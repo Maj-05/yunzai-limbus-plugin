@@ -1,5 +1,6 @@
 import { DB } from '../lib/db.mjs'
-import { translateStatus } from '../lib/constants.mjs'
+import { extraCommand } from './extras.mjs'
+import { translateStatus, sinName, ATK_TYPES } from '../lib/constants.mjs'
 
 const KINDS = {
   personality: ['personalities', 'searchPersonality', 'getPersonality'],
@@ -8,7 +9,7 @@ const KINDS = {
   gift: ['egogifts', 'searchGift', 'getGift']
 }
 const ALIASES = { 人格: 'personality', 身份: 'personality', ego: 'ego', 'e.g.o': 'ego', 敌人: 'enemy', 饰品: 'gift' }
-const HELP = '边狱图鉴：人格 <名称/ID>、ego <名称/ID>、敌人 <名称/类型>、饰品 <名称/ID>、状态 <名称>、图鉴状态。列表可加“第2页”，如：人格 李箱 第2页。精确ID返回详情。'
+const HELP = '边狱图鉴：人格 <名称/ID>、ego <名称/ID>、敌人 <名称/类型>、饰品 <名称/ID>、状态 <名称>、图鉴状态。列表可加“第2页”，如：人格 李箱 第2页。精确ID返回详情。\n进阶：人格排行 速度、人格筛选 破裂 000、技能计算 10101、人格对比 10101 10102、罪孽资源 10101 10201 ego 20101、镜牢推荐 烧伤、配队 破裂、抽卡 10。'
 
 function integer(value, fallback, min, max) {
   if (value === undefined) return fallback
@@ -50,12 +51,12 @@ export class LimbusService {
   detail(kind, id) {
     this.ready()
     const config = KINDS[kind]
-    if (!config) throw new Error('未知图鉴类型')
+    if (!Object.hasOwn(KINDS, kind)) throw new Error('未知图鉴类型')
     const record = this.db[config[2]](id)
     if (!record) throw new Error('没有找到该 ID')
     // Clone so callers cannot mutate the shared database through API results.
     const out = structuredClone(record)
-    out.skills = (record.skills || []).map(s => ({ ...s, text: this.db.skillText(s.skillId) }))
+    out.skills = (record.skills || []).filter(s => s.skillId > 0).map(s => ({ ...s, text: this.db.skillText(s.skillId) }))
     out.passives = (record.passives || []).map(p => ({ ...p, text: this.db.passiveText(p.id) }))
     if (record.defense) out.defense = { ...record.defense, text: this.db.skillText(record.defense.skillId) }
     if (record.awakenSkillId) out.awaken = this.db.skillText(record.awakenSkillId)
@@ -66,6 +67,9 @@ export class LimbusService {
     let value = text(input, 512).replace(/^[#/]/, '').replace(/^(?:limbus|边狱|巴士)\s*/i, '').trim()
     if (!value || /^(帮助|help)$/i.test(value)) return { type: 'text', text: HELP }
     if (/^(?:图鉴状态|状态统计)$/i.test(value)) return { type: 'stats', stats: this.stats() }
+    this.ready()
+    const extra = extraCommand(value, this.db)
+    if (extra != null) return { type: 'text', text: extra }
     const match = value.match(/^(人格|身份|ego|e\.g\.o|敌人|饰品|状态)\s*(.*)$/i)
     if (!match) return { type: 'text', text: `未识别指令。${HELP}` }
     let query = match[2].trim()
@@ -75,7 +79,7 @@ export class LimbusService {
       const item = statuses.find(s => s.name === query || s.key === query)
       return { type: 'text', text: item ? `【${item.name}】\n${item.desc || ''}` : '未找到状态，请输入完整状态名，如：状态 烧伤' }
     }
-    const pm = query.match(/\s+第(\d+)页$/)
+    const pm = query.match(/(?:^|\s+)第(\d+)页$/)
     const page = pm ? Number(pm[1]) : 1
     if (pm) query = query.slice(0, pm.index).trim()
     return this.query({ kind: ALIASES[match[1].toLowerCase()], query, page })
@@ -88,7 +92,13 @@ export function formatResult(result) {
   if (result.type === 'list') return result.total ? `【${result.kind}】共 ${result.total} 条 · 第 ${result.page}/${result.pages} 页\n` + result.items.map((r, i) => `${i + 1}. ${r.name}（ID ${r.id}）`).join('\n') + '\n输入类型 + ID 查看详情；查询后加“第N页”翻页。' : '没有找到相关条目。'
   const r = result.record
   const lines = [`【${r.name}】 ID ${r.id}`, [r.charName, r.rank ? `${r.rank}灯` : '', r.grade].filter(Boolean).join(' · '), r.desc || '']
-  for (const s of r.skills || []) lines.push(`技能：${s.text?.name || s.skillId}`, s.text?.desc || '', `基础 ${s.base ?? '?'} / 硬币 ${s.coin ?? '?'} / 硬币威力 ${s.coinPower ?? '?'}`)
+  for (const [i, s] of (r.skills || []).entries()) {
+    const info = [sinName(s.sin), ATK_TYPES[s.atkType]].filter(Boolean).join(' · ')
+    const label = s.text?.name || `第${s.tier || i + 1}技能（名称未收录）`
+    lines.push(`技能：${label}${info ? ' · ' + info : ''}`, s.text?.desc)
+    const stats = [['基础', s.base], ['硬币', s.coin], ['硬币威力', s.coinPower]]
+    lines.push(stats.filter(([, n]) => Number.isFinite(n)).map(([k, n]) => `${k} ${n}`).join(' / '))
+  }
   for (const s of [r.defense?.text, r.awaken, r.corrode].filter(Boolean)) lines.push(s.name, s.desc)
   for (const p of r.passives || []) lines.push(`被动：${p.text?.name || p.id}`, p.text?.desc || '')
   return translateStatus(lines.filter(Boolean).join('\n')).slice(0, 16000)

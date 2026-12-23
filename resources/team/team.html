@@ -1,0 +1,43 @@
+{{extend defaultLayout}}
+{{block 'css'}}
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
+<link rel="stylesheet" href="{{pluResPath}}team/team.css"/>
+{{/block}}
+{{block 'main'}}
+<div class="docket">LCB / FORMATION</div>
+<div class="head-box">
+  <div class="title">{{flow}} · 配队参考</div>
+  <div class="label">按技能与被动文本匹配，选取 {{members.length}} 位不同罪人 · 非强度排行</div>
+</div>
+<div class="lineup">
+  {{each members member i}}
+  <div class="member">
+    <div class="portrait">
+      <img src="{{member.artLocal ? (pluResPath + 'art/' + member.artSrc) : member.artSrc}}" onerror="this.style.display='none'"/>
+      <b>0{{i+1}} / {{member.rankName}}</b>
+    </div>
+    <div class="profile">
+      <small>ID {{member.id}}</small>
+      <strong>{{member.name}}</strong>
+      <span>E.G.O · {{member.ego}}</span>
+    </div>
+  </div>
+  {{/each}}
+</div>
+<div class="card">
+  <div class="card-title">罪孽资源 <small> / 彩色为供给 · 浅灰为需求</small></div>
+  {{each balance r}}
+  <div class="meter">
+    <b>{{r.name}}</b>
+    <div>
+      <div class="track"><i style="width:{{r.supplyPct}}%;background:{{r.color}}"></i></div>
+      <div class="track"><i style="width:{{r.demandPct}}%"></i></div>
+    </div>
+    <span>{{r.supply}} / {{r.demand}}</span>
+    {{if r.supply < r.demand}}<strong>缺 {{r.demand-r.supply}}</strong>{{/if}}
+  </div>
+  {{/each}}
+  <p>按整副攻击牌、所列 E.G.O 各用一次估算，不计额外效果。</p>
+</div>
+<div class="copyright">{{@sys.copyright}}</div>
+{{/block}}

@@ -1,12 +1,12 @@
 # 共享图鉴核心与其他 Bot
 
- **AstrBot** 实现；若指其他框架，需要对应框架的适配器。
+提供 DSH MCP 和独立 AstrBot 安装包。
 
 ## 支持范围
 
 `core/service.mjs` 提供人格、E.G.O、敌人、饰品的离线搜索、ID 详情、罪人列表、敌人类型、显式分页、状态速查和数据统计。详情带技能、被动文本。DSH 和 AstrBot 返回文本/结构化数据，不依赖 Yunzai 全局 `plugin`、`logger`、Puppeteer 或网络。
 
-Yunzai 的图片卡片、群聊隐式序号会话、画廊、抽卡模拟、配队和管理员在线更新仍由 Yunzai 层负责；此版本的其他平台适配器**没有这些功能**。分页采用显式 `page` 或 `第N页`，不会跨群串会话。安装包携带当前本地数据快照，重新构建安装包才能更新数据。
+共享指令增加人格排行、人格筛选、技能计算、罪孽资源、镜牢推荐、配队、模拟抽卡和人格对比。云崽保留专属立绘、画廊、收藏及管理员在线更新。安装包使用构建时的本地快照，更新请安装新版。
 
 ## Node API / JSON CLI
 
@@ -43,7 +43,7 @@ node adapters/build-packages.mjs /absolute/path/to/new-output-dir
 
 命令：`/limbus 帮助`、`/limbus 人格 李箱`、`/limbus 人格 李箱 第2页`、`/limbus 人格 10101`、`/limbus ego 狐雨`、`/limbus 图鉴状态`。使用 AstrBot 设置的实际唤醒前缀替换 `/`。
 
-Python 层通过 `asyncio.create_subprocess_exec` 启动本地 Node（不经过 shell），最多两个并发查询、排队最多 3 秒、查询 15 秒超时，取消或卸载时回收子进程。使用平台通用纯文本回复，不需要聊天模型/API key。
+Python 通过私有管道复用本地 Node 进程，卸载时回收。图鉴列表可在 5 分钟内用 `/limbus 下一页`、`/limbus 上一页`、`/limbus 1` 操作。默认文字回复，不需要模型或 API key。仅显式发送 `/limbus 图片 人格 10101` 时尝试宿主 HTML 渲染（可能是外部服务）；超长或渲染失败则回退文字。
 
 ## 验证与边界
 

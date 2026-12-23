@@ -1,10 +1,12 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
 <link rel="stylesheet" type="text/css" href="{{pluResPath}}personality/personality.css"/>
 {{/block}}
 
 {{block 'main'}}
+<div class="docket">LCB / IDENTITY</div>
 {{if card.art.normal}}
 <div class="art-banner">
   <img class="art-img" src="{{card.art.normalLocal ? (pluResPath + 'art/' + card.art.normal) : card.art.normal}}" onerror="this.onerror=null;this.style.display='none';" />
@@ -49,15 +51,18 @@
 </div>
 
 <div class="card">
-  <div class="card-title">战斗技能</div>
+  <div class="card-title">战斗技能 <small> / 基础威力区间，不含条件加成</small></div>
   {{each card.skills s}}
-  <div class="skill">
+  <div class="skill" style="--sin:{{s.sinColor}}">
     <div class="skill-head">
-      <span class="slot">{{s.slot === 0 ? '追撃' : ((4 - s.slot) + '技能')}}</span>
+      <span class="slot">{{s.slot === 0 ? '追击' : (s.tier + '技能')}}</span>
       <span class="badge" style="background:{{s.sinColor}}">{{s.sinName}}</span>
       <span class="badge" style="background:#3a3a52">{{s.atkName}}</span>
       <span class="skill-name">{{s.name}}</span>
-      <span class="skill-nums">威力{{s.power}} · 基础{{s.base}} · 币数{{s.coin}}</span>
+    </div>
+    <div class="skill-nums">
+      <span class="coins">{{s.coins}}</span>{{s.coin}} 枚 · 硬币威力 {{s.power > 0 ? '+' : ''}}{{s.power}} · 基础 {{s.base}}
+      <strong>{{s.range}}</strong>
     </div>
     <div class="skill-desc">
       {{each s.descLines dl}}<div class="sd-line {{dl.coin ? 'sd-coin' : ''}}">{{dl.text}}</div>{{/each}}
