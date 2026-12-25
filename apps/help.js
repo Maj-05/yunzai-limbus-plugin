@@ -4,8 +4,11 @@ import runtimeRender from '../utils/runtimeRender.js'
 /** 帮助菜单：参考 arknights-plugin 的分组卡片式布局 */
 const helpList = [
   {
-    group: '战术工具 · 2.1',
+    group: '战术工具 · 2.2',
     list: [
+      { title: '#弱点 8001', desc: '按名称、ID 或攻击类型查询物理弱点' },
+      { title: '#保存配队 一队 10101 10201', desc: '保存 1–6 位不同罪人，同名覆盖' },
+      { title: '#我的配队', desc: '#查看配队 一队 / #删除配队 一队' },
       { title: '#人格排行 速度', desc: '速度、血量或威力，可加 第2页' },
       { title: '#人格筛选 破裂 000', desc: '按关键词、灯级筛选' },
       { title: '#技能计算 10101', desc: '按人格 ID 或基础、币数、币威计算' },

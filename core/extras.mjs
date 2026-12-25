@@ -1,3 +1,4 @@
+import { weakness } from './weakness.mjs'
 import { atkName, sinName, translateStatus, SINNER_NAMES } from '../lib/constants.mjs'
 
 const flows = ['烧伤', '流血', '破裂', '沉沦', '震颤', '呼吸', '充能']
@@ -221,13 +222,14 @@ function draw(arg, db) {
 }
 
 export function extraCommand(input, db) {
-  const match = input.trim().match(/^(人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐|配队|抽卡|人格对比)(.*)$/)
+  const match = input.trim().match(/^(弱点|人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐|配队|抽卡|人格对比)(.*)$/)
   if (!match) return null
   if (input.length > 512) return '指令过长，请限制在512字内'
   if (!db.load()) return '图鉴数据加载失败'
   const [, command, tail] = match
   const arg = tail.trim()
   switch (command) {
+    case '弱点': return weakness(arg, db)
     case '人格排行':
     case '人格筛选': return list(arg, db, command === '人格排行')
     case '技能计算': return calculate(arg, db)

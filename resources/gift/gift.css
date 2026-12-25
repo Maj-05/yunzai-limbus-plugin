@@ -1,9 +1,8 @@
-/* 饰品卡片（明亮主题） */
-.gift-card-wrap { position: relative; margin: 12px 2px 18px; }
-.gift-rarity { position: absolute; left: -2px; top: -8px; width: 46px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 8px 8px 8px 2px; box-shadow: 0 3px 8px rgba(60,80,120,.35); z-index: 2; }
-.gift-rarity::after { content: ''; position: absolute; right: 6px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.7); }
-.gift-tier { font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,30,.4); letter-spacing: -1px; }
-.gift-card-wrap .head-box { padding-left: 56px; }
-
+.gift-card-wrap { display:flex; align-items:center; gap:22px; margin-bottom:20px; border-bottom:1px solid var(--edge); }
+.gift-card-wrap .head-box { min-width:0; margin:0; border:0; }
+.gift-rarity { flex:none; padding:12px; border:1px solid currentColor; background:#171819; }
+.gift-tier { font:700 15px/1 monospace; letter-spacing:1px; }
 .gift-art-banner { text-align:center; margin-bottom:12px; }
-.gift-art { max-width: 220px; max-height: 220px; border-radius: 10px; box-shadow: 0 4px 14px rgba(60,80,120,.2); }
+.gift-art { max-width:220px; max-height:220px; object-fit:contain; }
+#container .skill.sd-line { margin-bottom:10px; }
+#container .skill.sd-line:last-child { margin-bottom:0; }

@@ -1,3 +1,4 @@
+import { resistanceLine } from './weakness.mjs'
 import { DB } from '../lib/db.mjs'
 import { extraCommand } from './extras.mjs'
 import { translateStatus, sinName, ATK_TYPES } from '../lib/constants.mjs'
@@ -9,7 +10,7 @@ const KINDS = {
   gift: ['egogifts', 'searchGift', 'getGift']
 }
 const ALIASES = { 人格: 'personality', 身份: 'personality', ego: 'ego', 'e.g.o': 'ego', 敌人: 'enemy', 饰品: 'gift' }
-const HELP = '边狱图鉴：人格 <名称/ID>、ego <名称/ID>、敌人 <名称/类型>、饰品 <名称/ID>、状态 <名称>、图鉴状态。列表可加“第2页”，如：人格 李箱 第2页。精确ID返回详情。\n进阶：人格排行 速度、人格筛选 破裂 000、技能计算 10101、人格对比 10101 10102、罪孽资源 10101 10201 ego 20101、镜牢推荐 烧伤、配队 破裂、抽卡 10。'
+const HELP = '边狱图鉴：人格 <名称/ID>、ego <名称/ID>、敌人 <名称/类型>、饰品 <名称/ID>、状态 <名称>、图鉴状态。列表可加“第2页”，如：人格 李箱 第2页。精确ID返回详情。\n进阶：弱点 8001、弱点 打击、人格排行 速度、人格筛选 破裂 000、技能计算 10101、人格对比 10101 10102、罪孽资源 10101 10201 ego 20101、镜牢推荐 烧伤、配队 破裂、抽卡 10。'
 
 function integer(value, fallback, min, max) {
   if (value === undefined) return fallback
@@ -92,6 +93,9 @@ export function formatResult(result) {
   if (result.type === 'list') return result.total ? `【${result.kind}】共 ${result.total} 条 · 第 ${result.page}/${result.pages} 页\n` + result.items.map((r, i) => `${i + 1}. ${r.name}（ID ${r.id}）`).join('\n') + '\n输入类型 + ID 查看详情；查询后加“第N页”翻页。' : '没有找到相关条目。'
   const r = result.record
   const lines = [`【${r.name}】 ID ${r.id}`, [r.charName, r.rank ? `${r.rank}灯` : '', r.grade].filter(Boolean).join(' · '), r.desc || '']
+  const resistance = resistanceLine(r)
+  if (resistance) lines.push('承伤倍率：' + resistance)
+  if (r.cost?.length) lines.push('消耗：' + r.cost.map(c => sinName(c.sin) + ' ×' + c.num).join(' · '))
   for (const [i, s] of (r.skills || []).entries()) {
     const info = [sinName(s.sin), ATK_TYPES[s.atkType]].filter(Boolean).join(' · ')
     const label = s.text?.name || `第${s.tier || i + 1}技能（名称未收录）`
