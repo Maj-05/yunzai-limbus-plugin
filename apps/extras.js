@@ -9,7 +9,7 @@ export class LimbusExtras extends plugin {
       dsc: '人格排行/筛选、技能计算、罪孽资源、镜牢推荐',
       event: 'message',
       priority: 450,
-      rule: [{ reg: `^${rulePrefix}\\s*(?:人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐).*$`, fnc: 'tactics' }]
+      rule: [{ reg: `^${rulePrefix}\\s*(?:弱点|人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐).*$`, fnc: 'tactics' }]
     })
   }
 

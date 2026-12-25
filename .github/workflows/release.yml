@@ -1,0 +1,48 @@
+name: Publish versioned plugin
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: |
+          node --test
+          npm run check:data
+          node adapters/build-packages.mjs dist
+          git archive --format=zip -o dist/limbus-plugin.zip HEAD
+          cd dist
+          for f in *.zip; do unzip -tq "$f"; done
+          sha256sum *.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - name: Publish v2.2.0 only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(jq -r .version package.json)" = 2.2.0 || exit 0
+          gh release create v2.2.0 dist/*.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title 'Limbus v2.2.0' --notes '新增弱点查询和个人配队，更新 E.G.O、敌人和饰品卡片。'

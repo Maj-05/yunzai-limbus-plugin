@@ -1,36 +1,37 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
 <link rel="stylesheet" type="text/css" href="{{pluResPath}}personality/personality.css"/>
 <link rel="stylesheet" type="text/css" href="{{pluResPath}}gift/gift.css"/>
 {{/block}}
 
 {{block 'main'}}
+<div class="docket">LCB / MIRROR DUNGEON / GIFT &nbsp; &middot; &nbsp; ID {{card.id}}</div>
 {{if card.artSrc}}
 <div class="gift-art-banner">
   <img class="gift-art" src="{{card.artLocal ? (pluResPath + 'art/' + card.artSrc) : card.artSrc}}" onerror="this.onerror=null;this.style.display='none';"/>
 </div>
 {{/if}}
 <div class="gift-card-wrap">
-  <div class="gift-rarity" style="background:{{card.rarityColor}}">
+  <div class="gift-rarity" style="color:{{card.rarityColor}}">
     <span class="gift-tier">{{'◆'.repeat(card.rarityTier)}}</span>
   </div>
   <div class="head-box">
-    <div class="title">{{card.name}}</div>
+    <div class="title" style="overflow-wrap:anywhere">{{card.name}}</div>
     <div class="label">
-      <span class="badge" style="background:{{card.rarityColor}}">{{card.rarityName}}</span>
-      <span class="badge" style="background:#3a3a52">ID {{card.id}}</span>
+      <span class="slot">{{card.rarityName}}</span>
     </div>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title">效果</div>
+  <div class="card-title">饰品效果 <small> / EFFECT</small></div>
   {{each card.effects ef}}
-  <div class="skill-desc" style="margin-bottom:6px">{{ef.text}}</div>
+  <div class="skill sd-line" style="--sin:{{card.rarityColor}}">{{ef.text}}</div>
   {{/each}}
-  {{if !card.effects.length && card.desc}}
-  <div class="skill-desc">{{card.desc}}</div>
+  {{if !card.effects.length}}
+  <div class="sd-line">{{card.desc || '效果文本待补充'}}</div>
   {{/if}}
 </div>
 

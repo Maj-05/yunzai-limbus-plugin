@@ -1,15 +1,44 @@
 """AstrBot adapter. Install the built ZIP with its offline Node.js 20+ core."""
 
 import asyncio
+import hashlib
 import json
 import re
+import sqlite3
 from collections import OrderedDict
+from contextlib import closing
 from pathlib import Path
 from time import monotonic
 
 from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star
+
+
+def _favorite_store(key, action="list", ident=None):
+    try:
+        from astrbot.api.star import StarTools
+    except ImportError:
+        directory = Path.home() / ".astrbot" / "astrbot_plugin_limbus"
+    else:
+        directory = Path(StarTools.get_data_dir("astrbot_plugin_limbus"))
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    owner = hashlib.sha256(json.dumps(key).encode()).hexdigest()
+    with closing(sqlite3.connect(directory / "favorites.sqlite3", timeout=2)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS saved(owner TEXT, id INTEGER, UNIQUE(owner,id))")
+        if action == "remove":
+            return db.execute("DELETE FROM saved WHERE owner=? AND id=?", (owner, ident)).rowcount
+        if action == "add":
+            db.execute("BEGIN IMMEDIATE")
+        ids = [row[0] for row in db.execute("SELECT id FROM saved WHERE owner=? ORDER BY rowid DESC", (owner,))]
+        if action == "list":
+            return ids
+        if ident in ids:
+            return "已在收藏中"
+        if len(ids) >= 500:
+            return "收藏已满（500 条）"
+        db.execute("INSERT INTO saved VALUES (?,?)", (owner, ident))
+        return "已收藏"
 
 # Only an explicit 图片 request uses the host renderer (which may be remote).
 _CARD = """
@@ -78,11 +107,40 @@ class LimbusPlugin(Star):
                 await self._close()
                 raise
 
+    async def _favorites(self, query, key):
+        if not key:
+            return "无法确认用户身份，收藏不可用。"
+        match = re.fullmatch(r"(人格收藏|取消收藏)\s*([1-9][0-9]{0,8})", query)
+        if not match:
+            return "用法：人格收藏 10101、取消收藏 10101、人格收藏 第2页"
+        ident = int(match[2])
+        if match[1] == "取消收藏":
+            removed = await asyncio.to_thread(_favorite_store, key, "remove", ident)
+            message = ("已取消收藏" if removed else "未收藏") + f" · ID {ident}"
+        else:
+            result = await self._exchange({"favorites": [ident]})
+            if not result.get("ok"):
+                return result.get("error") or "查询失败"
+            if not result.get("name"):
+                return "未找到该人格 ID"
+            status = await asyncio.to_thread(_favorite_store, key, "add", ident)
+            message = f"{status} · {result['name']}（ID {ident}）"
+        if key in self._sessions and self._sessions[key][1].get("favorites"):
+            self._sessions.pop(key)
+        return message
+
     async def _query(self, query, key):
         now = monotonic()
         while self._sessions and next(iter(self._sessions.values()))[0] <= now:
             self._sessions.popitem(last=False)
         request = {"command": query}
+        saved = re.fullmatch(r"人格收藏(?:\s*第([1-9][0-9]{0,2})页)?", query)
+        if saved:
+            if not key:
+                return "无法确认用户身份，收藏不可用。"
+            request = {"favorites": await asyncio.to_thread(_favorite_store, key), "page": int(saved[1] or 1)}
+        elif query.startswith(("人格收藏", "取消收藏")):
+            return await self._favorites(query, key)
         number = re.fullmatch(r"(?:选|序号)?\s*([0-9]{1,4})", query)
         if number or query in ("上一页", "下一页"):
             if key not in self._sessions:
@@ -93,11 +151,15 @@ class LimbusPlugin(Star):
                 if not 0 <= index < len(cursor["ids"]):
                     return "请输入当前页显示的序号。"
                 request = {"kind": cursor["kind"], "query": str(cursor["ids"][index])}
+                if cursor.get("favorites"):
+                    request = {"favoriteDetail": cursor["ids"][index]}
             else:
                 page = cursor["page"] + (1 if query == "下一页" else -1)
                 if not 1 <= page <= cursor["pages"]:
                     return "已到最后一页。" if page > 1 else "已是第一页。"
                 request = {"kind": cursor["kind"], "query": cursor["query"], "page": page}
+                if cursor.get("favorites"):
+                    request = {"favorites": await asyncio.to_thread(_favorite_store, key), "page": page}
 
         payload = await self._exchange(request)
         if not payload.get("ok"):
@@ -111,6 +173,7 @@ class LimbusPlugin(Star):
                     self._sessions.popitem(last=False)
                 message += "\n5 分钟内：/limbus 下一页、/limbus 上一页、/limbus 1 查看本页第 1 项。"
         if query.lower() in ("帮助", "help"):
+            message += "\n本会话收藏：/limbus 人格收藏 10101、/limbus 人格收藏、/limbus 取消收藏 10101。"
             message += "\n图片卡片：/limbus 图片 人格 10101（使用 AstrBot 配置的渲染服务）。"
         return message[:16000]
 
@@ -147,6 +210,9 @@ class LimbusPlugin(Star):
             message = "未找到 Node.js，请在 AstrBot 运行环境安装 Node.js 20 或更新版本"
         except asyncio.TimeoutError:
             message = "图鉴繁忙或查询超时，请稍后重试"
+        except sqlite3.Error as exc:
+            logger.error(f"Limbus 收藏数据库异常: {type(exc).__name__}")
+            message = "收藏读写失败，请检查插件数据目录。"
         except (OSError, ValueError) as exc:
             logger.error(f"Limbus 查询失败: {exc}")
             message = "图鉴加载失败，请检查完整安装包和日志"

@@ -1,30 +1,34 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
 <link rel="stylesheet" type="text/css" href="{{pluResPath}}personality/personality.css"/>
 {{/block}}
 
 {{block 'main'}}
+<div class="docket">LCB / E.G.O &nbsp; &middot; &nbsp; ID {{card.id}}</div>
 <div class="head-box">
-  <div class="title">{{card.name}}</div>
+  <div class="title" style="overflow-wrap:anywhere">{{card.name}}</div>
   <div class="label">
-    <span class="badge" style="background:{{card.gradeColor}}">{{card.gradeName}}</span>
-    <span class="badge" style="background:#3a3a52">{{card.charName}}</span>
-    <span class="badge" style="background:#3a3a52">{{card.seasonLabel}}</span>
-    <span class="badge" style="background:#3a3a52">ID {{card.id}}</span>
+    <span class="slot">{{card.gradeName}}</span>
+    <span class="badge" style="background:#494238">{{card.charName}}</span>
+    <span class="badge" style="background:#494238">{{card.seasonLabel}}</span>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-title">费用与抗性</div>
-  <div class="resist-row" style="margin-bottom:10px">
+  <div class="card-title">罪孽费用 <small> / COST</small></div>
+  <div class="resist-row" style="flex-wrap:wrap; margin-bottom:18px">
+    {{if !card.cost.length}}<span class="sd-line">未收录费用</span>{{/if}}
     {{each card.cost c}}
-    <div class="resist normal">
+    <div class="resist normal" style="border-bottom:3px solid {{c.sinColor}}; padding-bottom:6px">
       <span class="rt">{{c.sin}}</span><span class="rv">×{{c.num}}</span>
     </div>
     {{/each}}
   </div>
+  <div class="card-title">罪孽抗性 <small> / RESISTANCE</small></div>
   <div class="resist-row">
+    {{if !card.resist.length}}<span class="sd-line">未收录抗性</span>{{/if}}
     {{each card.resist r}}
     <div class="resist {{r.cls}}">
       <span class="rt">{{r.sin}}</span><span class="rv">×{{r.value}}</span>
@@ -35,20 +39,20 @@
 
 {{if card.awaken}}
 <div class="card">
-  <div class="card-title">觉醒</div>
+  <div class="card-title">觉醒 <small> / AWAKENING</small></div>
   <div class="skill">
     <div class="skill-head"><span class="skill-name">{{card.awaken.name}}</span></div>
-    <div class="skill-desc">{{card.awaken.desc}}</div>
+    <div class="sd-line">{{card.awaken.desc}}</div>
   </div>
 </div>
 {{/if}}
 
 {{if card.corrode}}
 <div class="card">
-  <div class="card-title" style="color:#e07a7a">侵蚀</div>
-  <div class="skill">
+  <div class="card-title" style="color:#e07a7a">侵蚀 <small> / CORROSION</small></div>
+  <div class="skill" style="--sin:#e07a7a">
     <div class="skill-head"><span class="skill-name">{{card.corrode.name}}</span></div>
-    <div class="skill-desc">{{card.corrode.desc}}</div>
+    <div class="sd-line">{{card.corrode.desc}}</div>
   </div>
 </div>
 {{/if}}

@@ -1,60 +1,62 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
 <link rel="stylesheet" type="text/css" href="{{pluResPath}}personality/personality.css"/>
 {{/block}}
 
 {{block 'main'}}
+<div class="docket">LCB / HOSTILE &nbsp; &middot; &nbsp; ID {{card.id}}</div>
 <div class="head-box">
-  <div class="title">{{card.name}}</div>
+  <div class="title" style="overflow-wrap:anywhere">{{card.name}}</div>
   <div class="label">
     <span class="badge" style="background:{{card.typeColor}}">{{card.typeName}}</span>
-    <span class="badge" style="background:#3a3a52">ID {{card.id}}</span>
   </div>
 </div>
 
 {{if card.resist.length}}
 <div class="card">
-  <div class="card-title">抗性</div>
+  <div class="card-title">物理抗性 <small> / 伤害倍率</small></div>
   <div class="resist-row">
     {{each card.resist r}}
-    <div class="resist {{r.cls}}">
-      <span class="rt">{{r.type}}</span><span class="rv">×{{r.value}}</span>
+    <div class="resist {{r.value > 1 ? "weak" : (r.value < 1 ? "resist" : "normal")}}">
+      <span class="rt">{{r.type}}{{if r.value > 1}} · 弱点{{else if r.value < 1}} · 耐性{{/if}}</span><span class="rv">×{{r.value}}</span>
     </div>
     {{/each}}
   </div>
 </div>
 {{else if card.noResist}}
 <div class="card">
-  <div class="card-title">抗性</div>
-  <div class="skill-desc">暂无抗性数据（上游数值源未包含该敌人）</div>
+  <div class="card-title">物理抗性 <small> / 伤害倍率</small></div>
+  <div class="sd-line">暂无抗性数据（上游数值源未包含该敌人）</div>
 </div>
 {{/if}}
 
 {{if card.skills.length}}
 <div class="card">
-  <div class="card-title">技能</div>
-  {{each card.skills s}}
-  <div class="skill">
+  <div class="card-title">技能 <small> / 展示 {{card.skills.length}} 项</small></div>
+  {{each card.skills s i}}
+  <div class="skill" style="--sin:{{s.sin ? s.sinColor : 'var(--gold)'}}">
     <div class="skill-head">
-      <span class="badge" style="background:{{s.sinColor}}">{{s.sin}}</span>
+      <span class="slot">0{{i+1}}</span>
+      {{if s.sin}}<span class="badge" style="background:{{s.sinColor}}">{{s.sin}}</span>{{/if}}
       <span class="skill-name">{{s.name}}</span>
     </div>
-    <div class="skill-desc">{{s.desc}}</div>
+    <div class="sd-line">{{s.desc}}</div>
   </div>
   {{/each}}
 </div>
 {{else if card.noSkills}}
 <div class="card">
   <div class="card-title">技能</div>
-  <div class="skill-desc">暂无技能数据（上游数值源未包含该敌人）</div>
+  <div class="sd-line">暂无技能数据（上游数值源未包含该敌人）</div>
 </div>
 {{/if}}
 
 {{if card.desc}}
 <div class="card">
   <div class="card-title">描述</div>
-  <div class="skill-desc">{{card.desc}}</div>
+  <div class="sd-line">{{card.desc}}</div>
 </div>
 {{/if}}
 

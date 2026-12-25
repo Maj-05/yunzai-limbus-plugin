@@ -48,7 +48,7 @@ function zip(entries) {
 
 export function buildPackages(destination) {
   fs.mkdirSync(destination, { recursive: true })
-  const common = ['core/service.mjs', 'core/extras.mjs', 'core/cli.mjs', 'lib/db.mjs', 'lib/constants.mjs', 'LICENSE']
+  const common = ['core/service.mjs', 'core/extras.mjs', 'core/weakness.mjs', 'core/cli.mjs', 'lib/db.mjs', 'lib/constants.mjs', 'LICENSE']
   for (const name of fs.readdirSync(path.join(root, 'resources/data')).sort()) {
     if (name.endsWith('.json')) common.push(`resources/data/${name}`)
   }

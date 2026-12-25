@@ -7,7 +7,7 @@
 <div class="docket">LCB / FORMATION</div>
 <div class="head-box">
   <div class="title">{{flow}} · 配队参考</div>
-  <div class="label">按技能与被动文本匹配，选取 {{members.length}} 位不同罪人 · 非强度排行</div>
+  <div class="label">{{if saved}}自定义配队 · {{members.length}} 人 · 使用初始 E.G.O{{else}}按技能与被动文本匹配，选取 {{members.length}} 位不同罪人 · 非强度排行{{/if}}</div>
 </div>
 <div class="lineup">
   {{each members member i}}
