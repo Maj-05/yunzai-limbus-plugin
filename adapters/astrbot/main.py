@@ -15,7 +15,7 @@ from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star
 
 
-def _favorite_store(key, action="list", ident=None):
+def _favorite_directory():
     try:
         from astrbot.api.star import StarTools
     except ImportError:
@@ -23,6 +23,15 @@ def _favorite_store(key, action="list", ident=None):
     else:
         directory = Path(StarTools.get_data_dir("astrbot_plugin_limbus"))
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return directory
+
+
+def _favorite_store(key, action="list", ident=None):
+    try:
+        directory = _favorite_directory()
+    except OSError as exc:
+        # A missing or unwritable store is unrelated to the Node executable.
+        raise sqlite3.OperationalError("Favorite directory unavailable") from exc
     owner = hashlib.sha256(json.dumps(key).encode()).hexdigest()
     with closing(sqlite3.connect(directory / "favorites.sqlite3", timeout=2)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS saved(owner TEXT, id INTEGER, UNIQUE(owner,id))")
