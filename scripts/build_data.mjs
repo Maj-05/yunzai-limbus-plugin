@@ -9,6 +9,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import os from 'node:os'
+import { execFileSync } from 'node:child_process'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PLUGIN_ROOT = path.resolve(__dirname, '..')
@@ -92,21 +93,56 @@ export function resolveRefDir (configured) {
   return path.resolve(process.env.LIMBUS_REF_DIR || configured || path.join(os.homedir(), 'Documents', 'deepseek-harness', 'default-workspace', 'limbus-ref'))
 }
 
+// 一些变体共享其他技能的本地化文本。仅依据数值表的显式引用补缺。
+export function resolveSkillTexts(skills, stats) {
+  for (const { id, textID } of Object.values(stats)) {
+    if (Number.isSafeInteger(textID) && textID > 0 && !skills[id] && skills[textID]) {
+      skills[id] = { ...skills[textID], textID }
+    }
+  }
+}
+
 export function skillDescription (record) {
   const levels = [...(record.levelList || [])].sort((a, b) => (b.level || 0) - (a.level || 0))
   const text = levels[0] || record
   return { name: text.name || '', desc: [text.desc || '', ...(text.coinlist || []).flatMap(c => (c.coindescs || []).map(d => d.desc || ''))].filter(Boolean).join('\n') }
 }
 
+// 同步等级为增量记录：未声明的字段沿用上一等级，与最高等级技能文本对应。
+export function maxSkillStats(levels = []) {
+  return Object.assign({}, ...[...levels].sort((a, b) => (a.gaksungLevel || 0) - (b.gaksungLevel || 0)))
+}
+
+export function coinPower (coin) {
+  if (!Number.isFinite(coin?.scale)) return null
+  return /^(?:minus|sub)$/i.test(coin.operatorType ?? coin.operationType) ? -Math.abs(coin.scale) : coin.scale
+}
+
+// 不从插件父仓库、拷贝时间或本次构建时间猜测上游版本。
+export function sourceDate (repo) {
+  if (!fs.existsSync(path.join(repo, '.git'))) return null
+  try {
+    const date = execFileSync('git', ['log', '-1', '--format=%cs', 'HEAD'], {
+      cwd: repo, encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null
+  } catch { return null }
+}
+
 export function publishSnapshot (outDir, payload) {
   const parent = path.dirname(path.resolve(outDir))
   fs.mkdirSync(parent, { recursive: true })
+  const additions = {}
   for (const name of ['personalities', 'egos', 'enemies', 'egogifts']) {
     const rows = payload[name]
     if (!Array.isArray(rows) || !rows.length) throw new Error(`${name} 为空，保留旧数据`)
     if (new Set(rows.map(r => r.id)).size !== rows.length || rows.some(r => !Number.isSafeInteger(r.id) || r.id < 0)) throw new Error(`${name} ID 无效或重复`)
     const old = readJson(path.join(outDir, name + '.json'))
     if (old?.length && rows.length < old.length * .9) throw new Error(`${name} 记录数量异常减少，保留旧数据`)
+    if (Array.isArray(old) && old.length) {
+      const previous = new Set(old.map(row => row.id))
+      additions[name] = rows.filter(row => !previous.has(row.id)).map(row => row.id)
+    }
   }
   if (!Object.keys(payload.skills || {}).length || !Object.keys(payload.passives || {}).length) throw new Error('技能或被动文本为空，保留旧数据')
   const stage = fs.mkdtempSync(path.join(parent, '.limbus-stage-'))
@@ -114,7 +150,9 @@ export function publishSnapshot (outDir, payload) {
   let moved = false
   try {
     if (fs.existsSync(outDir)) fs.cpSync(outDir, stage, { recursive: true })
-    for (const [name, value] of Object.entries(payload)) fs.writeFileSync(path.join(stage, name + '.json'), JSON.stringify(value))
+    // 差异与数据一起发布；首次安装没有比较基线，不把整张表当作新增。
+    const meta = { ...payload.meta, additions: Object.keys(additions).length === 4 ? additions : null }
+    for (const [name, value] of Object.entries({ ...payload, meta })) fs.writeFileSync(path.join(stage, name + '.json'), JSON.stringify(value))
     if (fs.existsSync(outDir)) { fs.renameSync(outDir, backup); moved = true }
     try { fs.renameSync(stage, outDir) } catch (error) { if (moved) fs.renameSync(backup, outDir); throw error }
     if (moved) fs.rmSync(backup, { recursive: true, force: true })
@@ -260,18 +298,18 @@ export async function buildAll (upstreamDir, outDir, options = {}) {
       const stat = skillStat[sk.skillId]
       if (!stat) continue
       sk.tier = stat.skillTier ?? 1
-      const lv1 = (stat.skillData || [])[0] || {}
+      const lv1 = maxSkillStats(stat.skillData)
       sk.sin = lv1.attributeType || null
       sk.atkType = lv1.atkType || null
       const coins = lv1.coinList || []
       sk.coin = coins.length
-      sk.coinPower = coins[0]?.scale ?? null
+      sk.coinPower = coinPower(coins[0])
       sk.base = lv1.defaultValue ?? null
     }
     if (p.defense) {
       const stat = skillStat[p.defense.skillId]
       if (stat) {
-        const lv1 = (stat.skillData || [])[0] || {}
+        const lv1 = maxSkillStats(stat.skillData)
         p.defense.type = lv1.defType || lv1.atkType || null
         p.defense.sin = lv1.attributeType || 'NEUTRAL'
       }
@@ -434,8 +472,14 @@ export async function buildAll (upstreamDir, outDir, options = {}) {
     }
     personalities.sort((a, b) => a.id - b.id)
   }
-  const payload = { personalities, egos, enemies, egogifts, skills, passives, meta: { builtAt: new Date().toISOString(), sourceVersion: 'local-upstream' } }
+  const meta = {
+    builtAt: new Date().toISOString(),
+    sourceVersion: sourceDate(path.join(upstreamDir, 'LimbusStaticData')),
+    translationVersion: sourceDate(path.join(upstreamDir, 'LocalizeLimbusCompany'))
+  }
+  const payload = { personalities, egos, enemies, egogifts, skills, passives, meta }
   mergeLocalTexts(payload, refDir)
+  resolveSkillTexts(skills, skillStat)
   publishSnapshot(outDir, payload)
 
   // ===== 数据完整性诊断（便于一眼看出哪些上游数据缺失）=====

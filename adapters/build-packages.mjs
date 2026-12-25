@@ -48,7 +48,7 @@ function zip(entries) {
 
 export function buildPackages(destination) {
   fs.mkdirSync(destination, { recursive: true })
-  const common = ['core/service.mjs', 'core/cli.mjs', 'lib/db.mjs', 'lib/constants.mjs', 'LICENSE']
+  const common = ['core/service.mjs', 'core/extras.mjs', 'core/cli.mjs', 'lib/db.mjs', 'lib/constants.mjs', 'LICENSE']
   for (const name of fs.readdirSync(path.join(root, 'resources/data')).sort()) {
     if (name.endsWith('.json')) common.push(`resources/data/${name}`)
   }
@@ -56,7 +56,7 @@ export function buildPackages(destination) {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
   // The archive needs ESM mode but no Yunzai/npm dependencies.
   entries.push(['package.json', JSON.stringify({ name: 'limbus-offline', version: pkg.version, type: 'module', private: true, engines: { node: '>=20' } }, null, 2)])
-  const astr = [...entries, ...['main.py', 'metadata.yaml'].map(name => [name, fs.readFileSync(path.join(root, 'adapters/astrbot', name))])]
+  const astr = [...entries, ['core/worker.mjs', fs.readFileSync(path.join(root, 'core/worker.mjs'))], ...['main.py', 'metadata.yaml'].map(name => [name, fs.readFileSync(path.join(root, 'adapters/astrbot', name))])]
   const mcp = [...entries, ...['server.mjs', 'config.example.yaml'].map(name => [`adapters/dsh/${name}`, fs.readFileSync(path.join(root, 'adapters/dsh', name))])]
   const files = [path.join(destination, 'astrbot_plugin_limbus.zip'), path.join(destination, 'limbus-mcp.zip')]
   // Exclusive writes prevent silently replacing a distribution already reviewed.

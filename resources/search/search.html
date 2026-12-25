@@ -1,10 +1,12 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
 <link rel="stylesheet" type="text/css" href="{{pluResPath}}search/search.css"/>
 {{/block}}
 
 {{block 'main'}}
+<div class="docket">LCB / INDEX</div>
 <div class="head-box">
   <div class="title">「{{keyword}}」的搜索结果</div>
   {{if page}}
@@ -18,15 +20,16 @@
   {{each results r i}}
   <div class="row">
     <span class="idx">{{i+1}}</span>
-    <span class="name">{{r.name}}</span>
+    {{if r.artSrc}}
+    <img class="thumb" src="{{r.artLocal ? (pluResPath + 'art/' + r.artSrc) : r.artSrc}}" onerror="this.style.display='none'"/>
+    {{/if}}
+    <div class="name">{{r.name}}
+      {{if r.rankName}}<div><span class="badge" style="background:{{r.rankColor}}">{{r.rankName}}</span><small>{{r.seasonLabel}}</small></div>{{/if}}
+    </div>
     <span class="rid">ID {{r.id}}</span>
   </div>
   {{/each}}
 </div>
-
-{{if page && page.total > 1}}
-<div class="label" style="margin-top:8px">回复「下一页 / 上一页 / 第N页」翻页浏览更多</div>
-{{/if}}
 
 <div class="copyright">{{@sys.copyright}}</div>
 {{/block}}

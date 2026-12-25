@@ -4,6 +4,19 @@ import runtimeRender from '../utils/runtimeRender.js'
 /** 帮助菜单：参考 arknights-plugin 的分组卡片式布局 */
 const helpList = [
   {
+    group: '战术工具 · 2.1',
+    list: [
+      { title: '#人格排行 速度', desc: '速度、血量或威力，可加 第2页' },
+      { title: '#人格筛选 破裂 000', desc: '按关键词、灯级筛选' },
+      { title: '#技能计算 10101', desc: '按人格 ID 或基础、币数、币威计算' },
+      { title: '#人格收藏 10101', desc: '不带 ID 查看，#取消收藏 10101 移除' },
+      { title: '#罪孽资源 10101 10201 ego 20101', desc: '对照队伍产出与 E.G.O 费用' },
+      { title: '#镜牢推荐 烧伤', desc: '按流派推荐搭配' },
+      { title: '#limbus自检', desc: '检查数据和本地立绘' },
+      { title: '#limbus新增', desc: '查看上次更新的新增条目' }
+    ]
+  },
+  {
     group: '图鉴查询',
     list: [
       { icon: 1, title: '#人格 <名称>', desc: '人格详情：数值/技能/被动/抗性' },
@@ -22,7 +35,7 @@ const helpList = [
       { icon: 13, title: '#罪人 [罪人名]', desc: '罪人总览 / 按名看详情(人格+EGO)，如 #罪人 良秀' },
       { icon: 14, title: '#随机人格 / #随机ego', desc: '随机展示一张人格或 E.G.O 卡' },
       { icon: 15, title: '#人格 <罪人> N灯', desc: '按稀有度过滤，例:#人格 良秀 3灯' },
-      { icon: 28, title: '#人格对比 A B', desc: '文本对比两张人格数值/技能/抗性，如 #人格对比 良秀黑云会 良秀W公司' },
+      { icon: 28, title: '#人格对比 A，B', desc: '含空格的名称请用逗号隔开，也可输入两个 ID' },
       { icon: 29, title: '#图鉴 [罪人/N灯/赛季]', desc: '全量人格图鉴：3灯/N灯/赛季N/瓦夜/罪人名 浏览(支持分页)' },
       { icon: 30, title: '#ego图鉴 [罪人/等级]', desc: '全量E.G.O图鉴：无参=等级概览，WAW=列该等级，罪人名=该罪人EGO' },
       { icon: 31, title: '#敌图鉴 [类型]', desc: '全量敌人图鉴：无参=类型概览，异常体/部位/人类·单位/人类·头目(分页)' },

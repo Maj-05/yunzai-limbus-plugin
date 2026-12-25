@@ -1,8 +1,10 @@
 import { rulePrefix } from '../utils/common.js'
 import runtimeRender from '../utils/runtimeRender.js'
 import db from '../lib/db.mjs'
-import { buildPersonalityCard, buildEgoCard, buildEnemyCard, normalPortraitUrl, artLocal, artUrl } from '../lib/cards.mjs'
-import { readData, SINNER_NAMES } from '../lib/constants.mjs'
+import { favorites, resolvePersonality } from '../lib/personality_actions.mjs'
+import { extraCommand, recommendTeam, resourceBalance } from '../core/extras.mjs'
+import { buildTeamCard, buildPersonalityCard, buildEgoCard, buildEnemyCard, normalPortraitUrl, artLocal, artUrl } from '../lib/cards.mjs'
+import { readData, SINNER_NAMES, sinColor, translateStatus } from '../lib/constants.mjs'
 import { rememberSelect, clearSelect, selectionKey } from '../lib/selection.mjs'
 import { buildGalleryPage, buildGalleryRandom } from '../lib/gallery.mjs'
 
@@ -20,7 +22,8 @@ export class LimbusTool extends plugin {
       priority: 500,
       rule: [
         { reg: `^${rulePrefix}(?:状态|机制|效果)\\s*(.+)$`, fnc: 'queryStatus' },
-        { reg: `^${rulePrefix}(?:技能)\\s*(.+)$`, fnc: 'skillSearch' },
+        { reg: `^${rulePrefix}技能(?!计算)\\s*(.+)$`, fnc: 'skillSearch' },
+        { reg: `^${rulePrefix}(?:人格收藏|取消收藏)\\s*(.*)$`, fnc: 'favoritePersonality' },
         { reg: `^${rulePrefix}(?:抗性)\\s*(.+)$`, fnc: 'resistQuery' },
         { reg: `^${rulePrefix}随机(?:人格|身份)\\s*$`, fnc: 'randomPersonality' },
         { reg: `^${rulePrefix}随机(?:ego|EGO)\\s*$`, fnc: 'randomEgo' },
@@ -29,7 +32,7 @@ export class LimbusTool extends plugin {
         { reg: `^${rulePrefix}(?:配队|队伍)\\s*(.*)$`, fnc: 'teamInfo' },
         { reg: `^${rulePrefix}(?:抽卡预算|预算)\\s*(.*)$`, fnc: 'gachaBudget' },
         { reg: `^${rulePrefix}(?:探索事件|事件)\\s*(.*)$`, fnc: 'exploreEvent' },
-        { reg: `^${rulePrefix}(?:图鉴)\\s*(.*)$`, fnc: 'catalogBrowse' },
+        { reg: `^${rulePrefix}图鉴(?!状态)\\s*(.*)$`, fnc: 'catalogBrowse' },
         { reg: `^${rulePrefix}(?:ego图鉴|EGO图鉴)\\s*(.*)$`, fnc: 'catalogEgo' },
         { reg: `^${rulePrefix}(?:敌图鉴)\\s*(.*)$`, fnc: 'catalogEnemy' },
         { reg: `^${rulePrefix}(?:画廊)\\s*(.*)$`, fnc: 'gallery' },
@@ -70,30 +73,53 @@ export class LimbusTool extends plugin {
     if (!db.load()) { await this.reply('图鉴数据未就绪'); return true }
     const q = this._stripKw(this.e.msg, '技能').trim()
     if (!q) { await this.reply('用法：#技能 <关键词>，例：#技能 破裂 / 烧伤 / 流血 / 震颤 / 沉沦 / 充能 / 呼吸'); return true }
-    const kws = [q]
-    const kwHit = (txt) => kws.some(kw => (txt || '').includes(kw))
-    const hits = []
-    // 扫人格技能
+    const hits = new Map()
+    const matches = t => t && (t.desc?.includes(q) || t.name?.includes(q) || translateStatus(t.desc)?.includes(q))
     for (const p of db.personalities) {
+      const names = new Set()
       for (const s of p.skills || []) {
-        const t = db.skillText(s.skillId) || {}
-        if (kwHit(t.desc)) {
-          hits.push(`${p.name} · ${t.name || '技能' + s.skillId}`)
-          break // 每人格最多记一条
+        const t = db.skillText(s.skillId)
+        if (matches(t)) names.add(t.name || '技能' + s.skillId)
+      }
+      for (const pv of p.passives || []) {
+        const t = db.passiveText(pv.id)
+        if (matches(t)) names.add('[被动]' + (t.name || pv.id))
+      }
+      if (names.size) hits.set(p.id, p.name + ' · ' + [...names].join(' / '))
+    }
+    if (!hits.size) { await this.reply(`没有找到含「${q}」的技能/被动。\n试试：破裂 / 烧伤 / 流血 / 震颤 / 沉沦 / 充能 / 呼吸 / 迅捷 / 束缚`); return true }
+    return this._renderCatalogPage([...hits.keys()], `含「${q}」的技能/被动 · ${hits.size} 个人格`, { label: id => hits.get(id) })
+  }
+
+  async favoritePersonality() {
+    if (!db.load()) { await this.reply('图鉴数据未就绪'); return true }
+    const command = this.e.msg.replace(new RegExp(`^${rulePrefix}`, 'i'), '').trim()
+    const remove = command.startsWith('取消收藏')
+    const q = command.slice(4).trim()
+    if (!q && remove) { await this.reply('用法：#取消收藏 人格名或ID'); return true }
+    let message
+    let ids
+    try {
+      if (!q) {
+        ids = favorites(this.e).filter(id => db.getPersonality(id))
+        message = '暂无可用收藏。用 #人格收藏 10103 添加，#取消收藏 10103 移除。'
+      } else {
+        const { person, error } = resolvePersonality(q)
+        if (error) message = error
+        else {
+          const changed = favorites(this.e, remove ? 'remove' : 'add', person.id)
+          const status = remove ? (changed ? '已取消收藏' : '未收藏') : (changed ? '已收藏' : '已在收藏中')
+          message = `${status}：${person.name}（${person.id}）`
         }
       }
+    } catch (error) {
+      globalThis.logger?.error?.('[limbus-plugin] 收藏读写失败: ' + error.message)
+      message = '收藏读写失败，请检查用户身份及数据目录。'
     }
-    // 扫被动
-    for (const p of db.personalities) {
-      for (const pv of p.passives || []) {
-        const t = db.passiveText(pv.id) || {}
-        if (kwHit(t.desc)) { hits.push(`${p.name} · [被动]${t.name || '被动' + pv.id}`); break }
-      }
-    }
-    if (!hits.length) { await this.reply(`没有找到含「${q}」的技能/被动。\n试试：破裂 / 烧伤 / 流血 / 震颤 / 沉沦 / 充能 / 呼吸 / 迅捷 / 束缚`); return true }
-    const shown = hits.slice(0, 15)
-    const more = hits.length > 15 ? `\n…等 ${hits.length} 条` : ''
-    await this.reply(`【含「${q}」的技能/被动】（${hits.length} 条）\n${shown.map((h, i) => `${i + 1}. ${h}`).join('\n')}${more}\n\n用法：#人格 <名> 查看详情`)
+    if (ids?.length) return this._renderCatalogPage(ids, '人格收藏 · #取消收藏 ID 移除', {
+      label: id => `${db.getPersonality(id).name}（${id}）`
+    })
+    await this.reply(message)
     return true
   }
 
@@ -236,7 +262,7 @@ export class LimbusTool extends plugin {
     return true
   }
 
-  /** #配队 <流派名>：推荐该流派的配队（人格 + EGO），优先展示精选核心组合 */
+  /** #配队 <流派名>：推荐该流派的配队（人格 + EGO），按流派文本匹配和罪人去重 */
   async teamInfo() {
     if (!db.load()) { await this.reply('图鉴数据未就绪'); return true }
     const q = this._stripKw(this.e.msg, '配队|队伍')
@@ -253,22 +279,14 @@ export class LimbusTool extends plugin {
       await this.reply(`没有「${q}」这个流派。\n可用流派：${names}`)
       return true
     }
-    // 精选推荐（flows 人工整理的核心人格/EGO），按名字模糊匹配到实际数据
-    // 只展示精选核心，避免机械关键词扫描把旧赛季老人格也带进来
-    const resolveName = (nm, kind) => {
-      const ids = kind === 'ego' ? db.searchEgo(nm, 1) : db.searchPersonality(nm, 1)
-      const item = ids[0] ? (kind === 'ego' ? db.getEgo(ids[0]) : db.getPersonality(ids[0])) : null
-      return item ? item.name : null
+    if (!this.e.runtime?.render) {
+      await this.reply(extraCommand('配队 ' + f.name, db))
+      return true
     }
-    const pers = (f.topPers || []).map(nm => resolveName(nm, 'pers')).filter(Boolean)
-    const egos = (f.topEgos || []).map(nm => resolveName(nm, 'ego')).filter(Boolean)
-
-    const body = []
-    body.push(`【${f.name}流配队】`)
-    body.push(pers.length ? `推荐人格：\n${pers.map(n => '· ' + n).join('\n')}` : '推荐人格：无（该流派人格数据未收录）')
-    body.push(egos.length ? `推荐E.G.O：\n${egos.map(n => '· ' + n).join('\n')}` : '推荐E.G.O：无')
-    body.push(`配饰用法：#流派 ${f.name}；详情：#人格 <名称> / #ego <名称>`)
-    await this.reply(body.join('\n'))
+    const { personalities, egos } = recommendTeam(f.name, db)
+    if (!personalities.length) { await this.reply('未找到该流派人格'); return true }
+    const data = buildTeamCard(f.name, personalities, egos, resourceBalance(personalities, egos))
+    await runtimeRender(this.e, 'team/team', data, { scale: 1.4 })
     return true
   }
 
@@ -392,7 +410,7 @@ export class LimbusTool extends plugin {
     ids.forEach((id, i) => { textNames[id] = label(id, i).replace(/^\d+\.\s*/, '') })
     rememberSelect(selectionKey(this.e), { ids, kindName, render, tpl, page, pageSize: PAGE, textNames })
     const lines = shown.map((id, i) => `${i + 1}. ${textNames[id]}`)
-    const more = ids.length > PAGE ? `\n…等 ${ids.length} 个 · 回复 下一页/上一页/第N页 翻页，序号查看详情` : ''
+    const more = ids.length > PAGE ? `\n…等 ${ids.length} 个 · 回复 下一页/上一页/第N页 翻页，序号查看详情` : '\n回复序号查看详情'
     await this.reply(`【${title}】第 ${page + 1}/${totalPages} 页\n` + lines.join('\n') + more)
     return true
   }
@@ -422,7 +440,6 @@ export class LimbusTool extends plugin {
       const local = artLocal(r.id, r.kind === 'ego' ? 'awaken_profile' : 'normal')
       const art = local || (r.kind === 'ego' ? artUrl(r.id, 'awaken_profile') : normalPortraitUrl(r.id))
       const rar = r.kind === 'ego' ? (r.grade || '?') : `${r.rank}灯`
-      const SIN_COLOR = { WRATH:'#d8433c', LUST:'#8a5a33', SLOTH:'#e2c23a', GLUTTONY:'#4caf50', GLOOM:'#6fb3e8', PRIDE:'#2b3d8f', ENVY:'#9b5bb8', CRIMSON:'#d8433c', AMBER:'#8a5a33', SCARLET:'#e2c23a', SHAMROCK:'#4caf50', AZURE:'#6fb3e8', INDIGO:'#2b3d8f', VIOLET:'#9b5bb8', NEUTRAL:'#888' }
       let color
       if (r.kind === 'ego') {
         // EGO 边框按主罪孽属性：取 cost 中数量最多的属性，数量并列取首个（更贴近 EGO 身份色）
@@ -434,7 +451,7 @@ export class LimbusTool extends plugin {
           const num = Number(c.num) || 0
           if (num > mainNum) { mainNum = num; mainSin = c.sin }
         }
-        color = SIN_COLOR[mainSin] || '#9b5bb8'
+        color = mainSin ? sinColor(mainSin) : '#9b5bb8'
       } else {
         // 人格边框按灯数（官方：3灯金 #FFD700 / 2灯红 #DC143C / 1灯灰 #A9A9A9）
         color = { 3: '#ffd700', 2: '#dc143c', 1: '#a9a9a9' }[r.rank] || '#a9a9a9'

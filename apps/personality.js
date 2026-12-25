@@ -1,6 +1,7 @@
 import { rulePrefix } from '../utils/common.js'
 import runtimeRender from '../utils/runtimeRender.js'
 import db from '../lib/db.mjs'
+import { comparisonTargets, resolvePersonality } from '../lib/personality_actions.mjs'
 import { buildPersonalityCard, buildSinnerPersonalityList, suggestions } from '../lib/cards.mjs'
 import { rememberSelect, peekSelect, clearSelect, selectionKey } from '../lib/selection.mjs'
 
@@ -13,7 +14,7 @@ export class LimbusQuery extends plugin {
       priority: 500,
       rule: [
         { reg: `^${rulePrefix}人格对比\\s*(.*)$`, fnc: 'comparePersonality' },
-        { reg: `^${rulePrefix}(?:人格|身份)\\s*(.+)$`, fnc: 'queryPersonality' },
+        { reg: `^${rulePrefix}(?:人格(?!收藏|排行|筛选|对比)|身份)\\s*(.+)$`, fnc: 'queryPersonality' },
         { reg: '^#?[1-8]$', fnc: 'selectNumber' }
       ]
     })
@@ -82,13 +83,13 @@ export class LimbusQuery extends plugin {
   async comparePersonality() {
     if (!db.load()) { await this.reply('图鉴数据未就绪'); return true }
     const raw = this.e.msg.replace(new RegExp(`^${rulePrefix}人格对比\\s*`, 'i'), '').trim()
-    const parts = raw.split(/[\s与和、,，]+/).map(x => x.trim()).filter(Boolean).slice(0, 2)
-    if (parts.length < 2) { await this.reply('用法：#人格对比 目标A 目标B，例：#人格对比 良秀黑云会若众 良秀W公司3级清扫人员'); return true }
+    const parts = comparisonTargets(raw)
+    if (!parts.length) { await this.reply('用法：#人格对比 10103 10106，名称含空格时请用逗号分隔，例如：#人格对比 李箱 剑契组杀手，李箱 W公司3级清扫人员'); return true }
     const pair = []
     for (const p of parts) {
-      const ids = db.searchPersonality(p, 1)
-      if (!ids.length) { await this.reply('未找到「' + p + '」'); return true }
-      const c = buildPersonalityCard(ids[0])
+      const { person, error } = resolvePersonality(p)
+      if (error) { await this.reply(error); return true }
+      const c = buildPersonalityCard(person.id)
       if (!c) { await this.reply('「' + p + '」数据缺失'); return true }
       pair.push({ card: c })
     }

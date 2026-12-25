@@ -1,0 +1,23 @@
+import { extraCommand } from '../core/extras.mjs'
+import db from '../lib/db.mjs'
+import { rulePrefix } from '../utils/common.js'
+
+export class LimbusExtras extends plugin {
+  constructor() {
+    super({
+      name: '[limbus-plugin]战术工具',
+      dsc: '人格排行/筛选、技能计算、罪孽资源、镜牢推荐',
+      event: 'message',
+      priority: 450,
+      rule: [{ reg: `^${rulePrefix}\\s*(?:人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐).*$`, fnc: 'tactics' }]
+    })
+  }
+
+  async tactics() {
+    const query = this.e.msg.replace(new RegExp('^' + rulePrefix, 'i'), '').trim()
+    const result = extraCommand(query, db)
+    if (!result) return false
+    await this.reply(result)
+    return true
+  }
+}

@@ -141,23 +141,25 @@ export async function build ({ allowNetwork = false } = {}) {
         downloaded++
       } catch (e) {
         failed++
-        if (t.src.file === EGO_DATA) console.log(`[art] EGO ${t.id} ${t.kind} 缺失: ${e.message}`)
-        else if (t.kind === 'normal') console.log(`[art] ${t.id} normal 缺失: ${e.message}`)
+        console.error(`[art] ${t.id} ${t.kind} 缺失: ${e.message}`)
       }
       reported++
-      if (grandTotal > 40 && reported % 25 === 0) console.log(`[art] 进度 ${reported}/${grandTotal}`)
+      if (grandTotal > 40 && reported % 25 === 0) console.error(`[art] 进度 ${reported}/${need}`)
     }
   }
   const workers = Array.from({ length: Math.min(CONCURRENCY, Math.max(1, need)) }, () => worker())
   await Promise.all(workers)
 
   fs.writeFileSync(INDEX, JSON.stringify(index))
-  console.log(`[art] 完成: 需下载 ${need}, 已下载 ${downloaded}, 已有 ${existed}, 失败 ${failed}, 耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`)
+  console.error(`[art] 完成: 需下载 ${need}, 已下载 ${downloaded}, 已有 ${existed}, 失败 ${failed}, 耗时 ${((Date.now() - t0) / 1000).toFixed(1)}s`)
   return { downloaded, existed, failed, need }
 }
 
 if (process.argv[1] && process.argv[1].endsWith('fetch_art.mjs')) {
-  build({ allowNetwork: process.argv.includes('--allow-network') }).catch(e => { console.error('[art] 失败:', e.message); process.exit(1) })
+  build({ allowNetwork: process.argv.includes('--allow-network') }).then(result => {
+    console.log(JSON.stringify(result))
+    if (result.failed > 0) process.exitCode = 2
+  }).catch(e => { console.error('[art] 失败:', e.message); process.exitCode = 1 })
 }
 
 export { md5Path }
