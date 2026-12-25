@@ -42,20 +42,22 @@ export class LimbusQuery2 extends plugin {
       await this.reply('图鉴数据未就绪，请联系管理员运行数据构建')
       return true
     }
-    const ids = kind.search(q, 8)
+    const ids = kind.search(q, Infinity)
     if (ids.length === 0) {
       await this.reply(`没有找到「${q}」相关条目`)
       return true
     }
     if (ids.length > 1) {
       const first = kind.get(ids[0])
-      const isExact = first?.name && first.name.replace(/\s+/g, '') === q.replace(/\s+/g, '')
+      const isExact = String(ids[0]) === q || first?.name?.replace(/\s+/g, '') === q.replace(/\s+/g, '')
       if (!isExact) {
-        rememberSelect(selectionKey(this.e), { ids, kindName, render: renderFn, tpl: tplPath })
+        const pageSize = 8
+        const page = ids.length > pageSize ? { cur: 1, total: Math.ceil(ids.length / pageSize) } : null
+        rememberSelect(selectionKey(this.e), { ids, pageSize, kindName, render: renderFn, tpl: tplPath })
         await runtimeRender(this.e, 'search/search', {
           kind: kindName,
-          keyword: q,
-          results: suggestions(ids, kindKey)
+          keyword: q, page,
+          results: suggestions(ids.slice(0, pageSize), kindKey)
         }, { scale: 1.4 })
         return true
       }

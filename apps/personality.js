@@ -46,7 +46,7 @@ export class LimbusQuery extends plugin {
       await runtimeRender(this.e, 'search/sinner_list', list, { scale: 1.4 })
       return true
     }
-    const ids = db.searchPersonality(q, 8)
+    const ids = db.searchPersonality(q, Infinity)
     if (ids.length === 0) {
       await this.reply(
         `没有找到「${q}」相关人格。\n` +
@@ -55,16 +55,18 @@ export class LimbusQuery extends plugin {
       )
       return true
     }
-    // 多命中：列前 8 条让用户选
+    // 多命中：保留所有 ID，仅渲染当前页
     if (ids.length > 1) {
       const first = db.getPersonality(ids[0])
-      const isExact = first && first.name && first.name.replace(/\s+/g, '') === q.replace(/\s+/g, '')
+      const isExact = String(ids[0]) === q || first?.name?.replace(/\s+/g, '') === q.replace(/\s+/g, '')
       if (!isExact) {
-        const list = suggestions(ids, 'personality')
-        rememberSelect(selectionKey(this.e), { ids, kindName: '人格', render: buildPersonalityCard, tpl: 'personality/personality' })
+        const pageSize = 8
+        const page = ids.length > pageSize ? { cur: 1, total: Math.ceil(ids.length / pageSize) } : null
+        const list = suggestions(ids.slice(0, pageSize), 'personality')
+        rememberSelect(selectionKey(this.e), { ids, pageSize, kindName: '人格', render: buildPersonalityCard, tpl: 'personality/personality' })
         await runtimeRender(this.e, 'search/search', {
           kind: '人格',
-          keyword: q,
+          keyword: q, page,
           results: list
         }, { scale: 1.4 })
         return true
