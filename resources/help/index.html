@@ -1,28 +1,28 @@
 {{extend defaultLayout}}
-
 {{block 'css'}}
-<link rel="stylesheet" type="text/css" href="{{pluResPath}}help/index.css"/>
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
+<link rel="stylesheet" href="{{pluResPath}}help/index.css"/>
 {{/block}}
-
 {{block 'main'}}
+<div class="docket">LCB / COMMAND INDEX</div>
 <div class="head-box">
-  <div class="title">{{helpCfg.title}}</div>
-  <div class="label">{{helpCfg.subTitle}}</div>
+  <div class="title">{{title}}</div>
+  <div class="label">{{if overview}}发送分区右侧的帮助指令查看全部用法。{{else}}发送 #limbus帮助 返回指令速查。{{/if}}</div>
 </div>
-
-{{each helpGroup group}}
-<div class="cont-box">
-  <div class="help-group">{{group.group}}</div>
-  <div class="help-table">
-    {{each group.list help}}
-    <div class="td">
-      <strong class="help-title">{{help.title}}</strong>
-      <span class="help-desc">{{help.desc}}</span>
+<div class="manual {{if overview}}overview{{/if}}">
+  {{each groups group i}}
+  <section>
+    {{if overview}}
+    <header><strong><small>0{{i+1}}</small> {{group.title}}</strong><b>#{{group.command}}帮助</b></header>
+    {{/if}}
+    <div class="commands">
+      {{each group.entries entry}}
+      <div class="command"><strong>{{entry[0]}}</strong><div>{{entry[1]}}</div></div>
+      {{/each}}
     </div>
-    {{/each}}
-  </div>
+  </section>
+  {{/each}}
 </div>
-{{/each}}
-
-<div class="copyright">{{@sys.copyright}}</div>
+<div class="hint"><b>图鉴列表</b> #limbus上一页　#limbus下一页　#limbus 1 选本页首项</div>
+<div class="copyright">{{sys.copyright}}</div>
 {{/block}}

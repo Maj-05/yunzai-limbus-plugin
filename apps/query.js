@@ -14,10 +14,10 @@ export class LimbusQuery2 extends plugin {
       event: 'message',
       priority: 500,
       rule: [
-        { reg: `^${rulePrefix}(?:ego|EGO|E\\.G\\.O)(?!图鉴|筛选)\\s*(.+)$`, fnc: 'queryEgo' },
+        { reg: `^${rulePrefix}(?:ego|EGO|E\\.G\\.O)(?!图鉴|筛选|对比)\\s*(.+)$`, fnc: 'queryEgo' },
         { reg: `^${rulePrefix}(?:敌人|abnormality)\\s*(.+)$`, fnc: 'queryEnemy' },
         { reg: `^${rulePrefix}(?:饰品|egogift)(?:列表|list|全部)\\s*(\\d{0,2})$`, fnc: 'giftList' },
-        { reg: `^${rulePrefix}(?:饰品|egogift|EGO饰品)(?!筛选)\\s*(.+)$`, fnc: 'queryGift' },
+        { reg: `^${rulePrefix}(?:饰品|egogift|EGO饰品)(?!筛选|对比)\\s*(.+)$`, fnc: 'queryGift' },
         { reg: '^(?:#?(?:[1-8])|#(?:limbus|Limbus|边狱|巴士)\\s*[1-8])$', fnc: 'selectNumber' },
         { reg: '^(?:#(?:limbus|Limbus|边狱|巴士)\\s*|#?)(?:下一页|下页)$', fnc: 'turnPage' },
         { reg: '^(?:#(?:limbus|Limbus|边狱|巴士)\\s*|#?)(?:上一页|上页)$', fnc: 'turnPage' },

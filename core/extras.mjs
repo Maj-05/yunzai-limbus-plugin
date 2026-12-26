@@ -297,13 +297,61 @@ function catalogFilter(arg, db, ego) {
     '详情：' + label + ' ' + rows[start].item.id].join('\n')
 }
 
+function compareCatalog(arg, db, ego) {
+  const label = ego ? 'E.G.O' : '饰品'
+  const parts = arg.split(/[,，、]/.test(arg) ? /[,，、]/ : /\s+/).map(compact)
+  if (parts.length !== 2 || !parts.every(Boolean)) {
+    return '用法：' + label + '对比 ' + (ego ? '20101 20201' : '9701 9702') + '，完整名称可用逗号分隔'
+  }
+  const records = ego ? db.egos : db.egogifts
+  const pair = []
+  for (const part of parts) {
+    const hits = records.filter(item => /^\d+$/.test(part)
+      ? String(item.id) === part : compact(item.name || '') === part)
+    if (!hits.length) return '未找到' + label + '「' + part + '」，请使用准确 ID 或全名。'
+    if (hits.length > 1) return '名称重复，请指定 ID：' + hits.slice(0, 8)
+      .map(item => [item.id, item.charName, item.name].filter(Boolean).join(' ')).join('、')
+    pair.push(hits[0])
+  }
+  if (pair[0].id === pair[1].id) return '两个目标相同，请选择不同的' + label
+  const lines = ['【' + label + '对比】']
+  if (ego) {
+    const delta = new Map()
+    for (const [i, item] of pair.entries()) {
+      for (const cost of item.cost || []) {
+        const name = sinName(cost.sin)
+        delta.set(name, (delta.get(name) || 0) + cost.num * (i ? 1 : -1))
+      }
+    }
+    const diff = [...delta].filter(([, n]) => n).map(([k, n]) => k + ' ' + (n > 0 ? '+' : '') + n)
+    lines.push('费用变化（B − A）：' + (diff.join(' · ') || '无变化'))
+  }
+  for (const [i, item] of pair.entries()) {
+    lines.push('', [i ? 'B' : 'A', item.id, item.charName, item.name, ego ? item.grade : (item.rarity + 1) + '级'].filter(Boolean).join(' · '))
+    if (!ego) {
+      const texts = new Set([item.desc, ...(item.effects || []).map(e => e.text)].filter(Boolean))
+      lines.push([...texts].join('\n') || '效果未收录')
+      continue
+    }
+    const costs = (item.cost || []).map(c => sinName(c.sin) + ' ×' + c.num)
+    lines.push('消耗：' + (costs.join(' · ') || '无'))
+    for (const [name, id] of [['觉醒', item.awakenSkillId], ['侵蚀', item.corrodeSkillId]]) {
+      const skill = id && db.skillText(id)
+      const text = [skill?.name, skill?.desc].filter(Boolean).join(' · ')
+      lines.push(name + '：' + (text || (!id && name === '侵蚀' ? '无' : '未收录')))
+    }
+  }
+  return translateStatus(lines.join('\n'))
+}
+
 export function extraCommand(input, db) {
-  const match = input.trim().match(/^(饰品筛选|e\.?g\.?o筛选|弱点|人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐|配队|抽卡|人格对比)(.*)$/i)
+  const match = input.trim().match(/^((?:饰品|e\.?g\.?o)(?:筛选|对比)|弱点|人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐|配队|抽卡|人格对比)(.*)$/i)
   if (!match) return null
   if (input.length > 512) return '指令过长，请限制在512字内'
   if (!db.load()) return '图鉴数据加载失败'
   const [, command, tail] = match
   const arg = tail.trim()
+  if (command !== '人格对比' && command.endsWith('对比')) return compareCatalog(arg, db, /^e/i.test(command))
   if (command === '饰品筛选' || /^e/i.test(command)) return catalogFilter(arg, db, command !== '饰品筛选')
   switch (command) {
     case '弱点': return weakness(arg, db)
