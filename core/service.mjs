@@ -10,7 +10,7 @@ const KINDS = {
   gift: ['egogifts', 'searchGift', 'getGift']
 }
 const ALIASES = { 人格: 'personality', 身份: 'personality', ego: 'ego', 'e.g.o': 'ego', 敌人: 'enemy', 饰品: 'gift' }
-const HELP = '边狱图鉴：人格 <名称/ID>、ego <名称/ID>、敌人 <名称/类型>、饰品 <名称/ID>、状态 <名称>、图鉴状态。列表可加“第2页”，如：人格 李箱 第2页。精确ID返回详情。\n进阶：弱点 8001、弱点 打击、人格排行 速度、人格筛选 破裂 000、技能计算 10101、人格对比 10101 10102、罪孽资源 10101 10201 ego 20101、镜牢推荐 烧伤、配队 破裂、抽卡 10。'
+const HELP = '边狱图鉴：人格 <名称/ID>、ego <名称/ID>、敌人 <名称/类型>、饰品 <名称/ID>、状态 <名称>、图鉴状态。列表可加“第2页”，如：人格 李箱 第2页。精确ID返回详情。\n筛选：EGO筛选 浮士德 HE 烧伤、饰品筛选 烧伤 3级。\n进阶：弱点 8001、弱点 打击、人格排行 速度、人格筛选 破裂 000、技能计算 10101、人格对比 10101 10102、罪孽资源 10101 10201 ego 20101、镜牢推荐 烧伤、配队 破裂、抽卡 10。'
 
 function integer(value, fallback, min, max) {
   if (value === undefined) return fallback

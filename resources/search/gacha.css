@@ -1,68 +1,24 @@
-/* 抽卡卡片墙（模拟官方：边框色由稀有度/属性决定，光晕用 currentColor） */
-.gacha-head { text-align: center; margin-bottom: 16px; }
-.gacha-title { font-size: 30px; font-weight: 800; color: #1d3557; letter-spacing: 3px; }
-.gacha-sub { font-size: 13px; color: #5a6a85; margin-top: 4px; }
-.rare-count { color: #d6a52a; font-weight: 800; }
-
-/* 列数自适应：十连 5 列，单抽(1张)自然单列居中，卡宽更合理 */
-.gacha-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 205px)); gap: 12px; justify-content: center; }
-.gacha-grid.single { grid-template-columns: minmax(0, 300px); }
-
+.gacha-head { display:flex; align-items:center; justify-content:space-between; }
+.gacha-count { font-size:15px; color:var(--secondary); }
+.gacha-count strong { font:700 44px Consolas,monospace; color:var(--gold); margin-left:12px; }
+.gacha-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.gacha-grid.single { grid-template-columns:320px; justify-content:center; }
 .gacha-card {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #fff;
-  border: 3px solid #cfd9e8;      /* 具体颜色由内联 border-color 覆盖 */
-  color: #cfd9e8;                 /* 光晕基准色，由内联覆盖 */
-  box-shadow: 0 2px 10px rgba(40,60,100,.10);
-  text-align: center;
+  background:var(--panel); border:1px solid var(--edge); border-top:4px solid var(--rarity);
+  display:flex; flex-direction:column; text-align:center;
 }
-/* 稀有卡加强光晕（颜色依旧跟随 currentColor） */
-.gacha-card.rare {
-  box-shadow: 0 0 22px currentColor, 0 2px 10px rgba(40,60,100,.10), inset 0 0 26px rgba(255,255,255,.35);
-}
-/* 碎片卡：灰色专属底纹；有立绘时贴罪人初始图 */
-.gacha-card.shard {
-  background: linear-gradient(180deg, #f2f4f8, #e2e6ec);
-}
-.gacha-card.shard .gacha-art img.shard-img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
-  filter: saturate(.82) brightness(.98);
-}
-/* 碎片角标：浮在立绘右上（无图时降级为居中文字） */
-.gacha-card.shard .gacha-art .shard-ico {
-  display: flex; align-items: center; justify-content: center;
-  height: 100%; color: #9aa3b2; font-size: 16px; font-weight: 800;
-  letter-spacing: 1px;
-}
-.gacha-card.shard .gacha-art.has-img .shard-ico {
-  position: absolute; top: 6px; right: 6px; height: auto; width: auto;
-  background: rgba(255,255,255,.9); border-radius: 8px;
-  padding: 2px 7px; font-size: 11px; color: #8a93a6;
-}
-
+.gacha-card.rare { background:linear-gradient(135deg,#403222,#28231d); box-shadow:0 0 12px #e4a34838; }
 .gacha-art {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3/4;
-  overflow: hidden;
-  background: linear-gradient(180deg, #dfe7f2, #c3d0e0);
+  position:relative; aspect-ratio:3/4; display:grid; place-items:center;
+  background:repeating-linear-gradient(135deg,#212121 0 6px,#262626 6px 7px);
 }
-.gacha-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.gacha-art.no-art { background: #e8edf4; }
-
-.gacha-rarity {
-  position: absolute;
-  top: 6px; left: 6px;
-  font-size: 11px; font-weight: 700; color: #fff;
-  padding: 2px 8px; border-radius: 10px;
-  text-shadow: 0 1px 2px rgba(0,0,0,.3);
-}
-
-.gacha-name {
-  font-size: 12px; font-weight: 700;
-  padding: 6px 4px 8px;
-  line-height: 1.3;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+.gacha-art img { position:absolute; width:100%; height:100%; object-fit:cover; }
+.shard img { filter:saturate(.5); }
+.gacha-fallback { font-size:14px; color:var(--secondary); }
+.gacha-art img + .gacha-fallback { display:none; }
+.gacha-rarity,.gacha-index { position:absolute; padding:3px 7px; color:var(--ink); background:#101011e6; }
+.gacha-rarity { top:6px; left:6px; border-left:3px solid var(--rarity); font:bold 13px/1.35 sans-serif; }
+.gacha-index { bottom:0; right:0; font:13px Consolas,monospace; }
+.gacha-name { margin:auto 0; padding:10px 6px; line-height:1.45; font-weight:700; font-size:14px; overflow-wrap:anywhere; }
+.rare .gacha-name { color:var(--gold); }
+.single .gacha-name { font-size:20px; padding:16px; }

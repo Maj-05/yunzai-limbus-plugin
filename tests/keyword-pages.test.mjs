@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import db from '../lib/db.mjs'
 
 globalThis.logger = { info() {}, error() {} }
-globalThis.plugin = class {}
+globalThis.plugin = class { constructor(options) { Object.assign(this, options) } }
 const { LimbusQuery } = await import('../apps/personality.js')
 const { LimbusQuery2 } = await import('../apps/query.js')
 
@@ -39,4 +39,24 @@ test('an exact enemy ID takes precedence over longer matching part IDs', async (
   query.e = { user_id: 5, msg: '#敌人 8001', runtime: { render: (_, __, payload) => { data = payload; return true } } }
   await query.queryEnemy()
   assert.equal(data.card?.id, 8001)
+})
+
+test('prefixed navigation works alongside other plugins and keeps page-relative selection', async () => {
+  const browser = new LimbusQuery2()
+  const source = new LimbusQuery()
+  let data
+  source.e = browser.e = { user_id: 'two-guides', msg: '#limbus人格 公司',
+    runtime: { render: (_, __, payload) => { data = payload; return true } } }
+  await source.queryPersonality()
+  for (const [msg, page] of [['#limbus下一页', 2], ['#边狱 上一页', 1], ['#巴士第3页', 3]]) {
+    assert.ok(browser.rule.some(r => r.fnc === 'turnPage' && new RegExp(r.reg).test(msg)))
+    browser.e.msg = msg
+    await browser.turnPage()
+    assert.equal(data.page.cur, page)
+  }
+  const id = data.results[0].id
+  source.e.msg = '#limbus 1'
+  assert.ok(source.rule.some(r => r.fnc === 'selectNumber' && new RegExp(r.reg).test(source.e.msg)))
+  await source.selectNumber()
+  assert.equal(data.card.id, id)
 })

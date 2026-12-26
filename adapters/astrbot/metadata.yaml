@@ -1,6 +1,6 @@
 name: astrbot_plugin_limbus
 display_name: 边狱巴士离线图鉴
 desc: 人格、E.G.O、敌人、饰品查询，支持连续翻页及可选图片。需要 Node.js 20+。
-version: v2.2.0
+version: v2.3.0
 author: Maj-05
 repo: https://github.com/Maj-05/astrbot_plugin_limbus

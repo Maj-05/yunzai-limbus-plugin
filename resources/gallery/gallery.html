@@ -1,33 +1,38 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" type="text/css" href="{{pluResPath}}gallery/gallery.css"/>
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
+<link rel="stylesheet" href="{{pluResPath}}gallery/gallery.css"/>
 {{/block}}
 
 {{block 'main'}}
-<div class="gal-head">
-  <div class="gal-title">立绘画廊</div>
-  <div class="gal-label">{{kind}} · 共 {{total}} 张</div>
+<div class="docket">LCB / PORTRAITS</div>
+<div class="head-box">
+  <div class="title">立绘画廊</div>
+  <div class="label">{{kind}} · 共 {{total}} 张</div>
 </div>
 
 {{each groups g}}
 <div class="gal-group">
-  <div class="gal-char">{{g.charName}} <span class="gal-count">{{g.items.length}}</span></div>
-  <div class="gal-grid">
+  <div class="gal-char">{{g.charName}} <span class="gal-count">本页 {{g.items.length}} 张</span></div>
+  <div class="gal-grid {{total === 1 ? 'solo' : ''}}">
     {{each g.items it}}
     <div class="gal-item">
-      <div class="gal-frame" style="border-color:{{it.rankColor}}">
-        {{if it.local}}<img class="gal-img" src="{{pluResPath}}art/{{it.src.path}}" onerror="this.onerror=null;this.style.display='none';"/>
-        {{else}}<img class="gal-img" src="{{it.src.url}}" onerror="this.onerror=null;this.style.display='none';"/>{{/if}}
-        <span class="gal-rank" style="background:{{it.rankColor}}">{{it.rankName}}</span>
+      <div class="gal-frame">
+        {{if it.src && (it.local ? it.src.path : it.src.url)}}
+        <img class="gal-img" alt="" src="{{it.local ? (pluResPath + 'art/' + it.src.path) : it.src.url}}" onerror="this.remove()"/>
+        {{/if}}
+        <span class="gal-fallback">暂无立绘</span>
+        <span class="gal-rank" style="border-color:{{it.rankColor}}">{{it.rankName}}</span>
       </div>
       <div class="gal-name">{{it.name}}</div>
-      <div class="gal-season">{{it.seasonLabel}}</div>
+      <div class="gal-meta"><span>ID {{it.id}}</span><span>{{it.seasonLabel}}</span></div>
     </div>
     {{/each}}
   </div>
 </div>
 {{/each}}
 
+<div class="gal-guide">发送「#人格 ID」查看详情{{if totalPages > 1}} · 回复「上一页 / 下一页 / 第N页」翻页{{/if}}</div>
 <div class="copyright">{{@sys.copyright}}</div>
 {{/block}}

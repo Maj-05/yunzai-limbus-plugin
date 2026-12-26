@@ -14,14 +14,14 @@ export class LimbusQuery2 extends plugin {
       event: 'message',
       priority: 500,
       rule: [
-        { reg: `^${rulePrefix}(?:ego|EGO|E\\.G\\.O)(?!图鉴)\\s*(.+)$`, fnc: 'queryEgo' },
+        { reg: `^${rulePrefix}(?:ego|EGO|E\\.G\\.O)(?!图鉴|筛选)\\s*(.+)$`, fnc: 'queryEgo' },
         { reg: `^${rulePrefix}(?:敌人|abnormality)\\s*(.+)$`, fnc: 'queryEnemy' },
         { reg: `^${rulePrefix}(?:饰品|egogift)(?:列表|list|全部)\\s*(\\d{0,2})$`, fnc: 'giftList' },
-        { reg: `^${rulePrefix}(?:饰品|egogift|EGO饰品)\\s*(.+)$`, fnc: 'queryGift' },
-        { reg: '^#?[1-8]$', fnc: 'selectNumber' },
-        { reg: '^#?(?:下一页|下页)$', fnc: 'turnPage' },
-        { reg: '^#?(?:上一页|上页)$', fnc: 'turnPage' },
-        { reg: '^#?第(\\d{1,3})页$', fnc: 'turnPage' }
+        { reg: `^${rulePrefix}(?:饰品|egogift|EGO饰品)(?!筛选)\\s*(.+)$`, fnc: 'queryGift' },
+        { reg: '^(?:#?(?:[1-8])|#(?:limbus|Limbus|边狱|巴士)\\s*[1-8])$', fnc: 'selectNumber' },
+        { reg: '^(?:#(?:limbus|Limbus|边狱|巴士)\\s*|#?)(?:下一页|下页)$', fnc: 'turnPage' },
+        { reg: '^(?:#(?:limbus|Limbus|边狱|巴士)\\s*|#?)(?:上一页|上页)$', fnc: 'turnPage' },
+        { reg: '^(?:#(?:limbus|Limbus|边狱|巴士)\\s*|#?)第(\\d{1,3})页$', fnc: 'turnPage' }
       ]
     })
   }
@@ -215,7 +215,7 @@ export class LimbusQuery2 extends plugin {
   }
 
   async selectNumber() {
-    const q = this.e.msg.replace(/#/g, '').trim()
+    const q = this.e.msg.replace(/^#(?:limbus|边狱|巴士)?/i, '').trim()
     const n = parseInt(q, 10)
     if (!Number.isInteger(n) || n < 1) return false
     const sel = peekSelect(selectionKey(this.e))
@@ -225,7 +225,7 @@ export class LimbusQuery2 extends plugin {
     const pageSize = sel.pageSize || sel.ids.length
     const offset = (sel.page || 0) * pageSize
     const id = sel.ids[offset + n - 1]
-    if (id == null) { await this.reply('序号超出范围（1-' + Math.min(pageSize, sel.ids.length - offset) + '）'); return true }
+    if (n > pageSize || id == null) { await this.reply('序号超出范围（1-' + Math.min(pageSize, sel.ids.length - offset) + '）'); return true }
     const card = sel.render(id)
     if (!card) { await this.reply('数据缺失，请联系管理员更新图鉴'); clearSelect(selectionKey(this.e)); return true }
     clearSelect(selectionKey(this.e))
@@ -235,7 +235,7 @@ export class LimbusQuery2 extends plugin {
 
   /** 翻页：#下一页 / #上一页 / #第N页 */
   async turnPage() {
-    const msg = this.e.msg.replace(/#/g, '').trim()
+    const msg = this.e.msg.replace(/^#(?:limbus|边狱|巴士)?/i, '').trim()
     if (!db.load()) return false
     const sel = peekSelect(selectionKey(this.e))
     if (!sel) return false
