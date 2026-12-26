@@ -1,24 +1,30 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" type="text/css" href="{{pluResPath}}search/gacha.css"/>
+<link rel="stylesheet" href="{{pluResPath}}common/dossier.css"/>
+<link rel="stylesheet" href="{{pluResPath}}search/gacha.css"/>
 {{/block}}
 
 {{block 'main'}}
-<div class="gacha-head">
-  <div class="gacha-title">边狱巴士 · {{gachaMulti ? '十连' : '单抽'}}</div>
-  <div class="gacha-sub">稀有出卡 <span class="rare-count">{{rareCount}}</span> 张</div>
+<div class="docket">LCB / EXTRACTION</div>
+<div class="head-box gacha-head">
+  <div>
+    <div class="title">{{gachaMulti ? '十连' : '单抽'}}结果</div>
+    <div class="label">模拟抽取 · 不影响游戏账户</div>
+  </div>
+  <div class="gacha-count">稀有出卡 <strong>{{rareCount}}</strong> / {{results.length}}</div>
 </div>
 
 <div class="gacha-grid {{gachaMulti ? '' : 'single'}}">
   {{each results r i}}
-  <div class="gacha-card {{r.isRare ? 'rare' : ''}} {{r.isShard ? 'shard' : ''}}" style="border-color:{{r.rarityColor}};color:{{r.rarityColor}}">
-    <div class="gacha-art {{r.isShard && r.art ? 'has-img' : ''}} {{r.isShard ? 'shard' : ''}}">
-      {{if r.isShard && r.art}}<img class="shard-img" src="{{r.artLocal ? (pluResPath + 'art/' + r.art) : r.art}}" onerror="this.style.display='none';this.parentNode.classList.remove('has-img');this.parentNode.classList.add('no-art');"/>{{else if r.isShard}}<div class="shard-ico">碎片</div>{{else}}<img src="{{r.artLocal ? (pluResPath + 'art/' + r.art) : r.art}}" onerror="this.style.display='none';this.parentNode.classList.add('no-art')"/>{{/if}}
-      {{if r.isShard && r.art}}<div class="shard-ico">碎片</div>{{/if}}
+  <div class="gacha-card {{r.isRare ? 'rare' : ''}} {{r.isShard ? 'shard' : ''}}" style="--rarity:{{r.rarityColor}}">
+    <div class="gacha-art">
+      {{if r.art}}<img alt="" src="{{r.artLocal ? (pluResPath + 'art/' + r.art) : r.art}}" onerror="this.remove()"/>{{/if}}
+      <span class="gacha-fallback">{{r.isShard ? '人格碎片' : '暂无立绘'}}</span>
+      <span class="gacha-rarity">{{r.rarityName}}</span>
+      <span class="gacha-index">{{i < 9 ? '0' : ''}}{{i+1}}</span>
     </div>
-    <div class="gacha-rarity" style="background:{{r.rarityColor}}">{{r.rarityName}}</div>
-    <div class="gacha-name" style="color:{{r.rarityColor}}">{{r.name}}</div>
+    <div class="gacha-name">{{r.name}}</div>
   </div>
   {{/each}}
 </div>

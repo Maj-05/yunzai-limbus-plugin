@@ -4,8 +4,10 @@ import runtimeRender from '../utils/runtimeRender.js'
 /** 帮助菜单：参考 arknights-plugin 的分组卡片式布局 */
 const helpList = [
   {
-    group: '战术工具 · 2.2',
+    group: '战术工具 · 2.3',
     list: [
+      { title: '#EGO筛选 浮士德 HE 烧伤', desc: '可指定觉醒、侵蚀或费用' },
+      { title: '#饰品筛选 烧伤 3级', desc: '按描述和等级查饰品，可加第2页' },
       { title: '#弱点 8001', desc: '按名称、ID 或攻击类型查询物理弱点' },
       { title: '#保存配队 一队 10101 10201', desc: '保存 1–6 位不同罪人，同名覆盖' },
       { title: '#我的配队', desc: '#查看配队 一队 / #删除配队 一队' },

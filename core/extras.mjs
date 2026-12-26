@@ -221,13 +221,90 @@ function draw(arg, db) {
   return lines.join('\n')
 }
 
+
+// Cache normalized localization text against DB arrays; a DB refresh replaces these arrays.
+const catalogIndexes = new WeakMap()
+function catalogIndex(db, ego) {
+  const records = ego ? db.egos : db.egogifts
+  if (catalogIndexes.has(records)) return catalogIndexes.get(records)
+  const skill = id => {
+    const t = id && db.skillText(id)
+    return compact(translateStatus([t?.name, t?.desc].join(' ')))
+  }
+  const rows = records.map(item => {
+    const name = compact(item.name || '')
+    if (!ego) {
+      const effect = compact(translateStatus([item.desc, ...(item.effects || []).map(e => e.text)].join(' ')))
+      return { item, search: name + '|' + effect }
+    }
+    const awaken = skill(item.awakenSkillId)
+    const corrode = skill(item.corrodeSkillId)
+    const costs = (item.cost || []).filter(c => c.num > 0).map(c => [sinName(c.sin), c.num])
+    return { item, awaken, corrode, costs, search: [name, awaken, corrode].join('|') }
+  })
+  catalogIndexes.set(records, rows)
+  return rows
+}
+
+function catalogFilter(arg, db, ego) {
+  const pageArg = arg.match(/第(\d+)页$/)
+  const query = pageArg ? arg.slice(0, pageArg.index).trim() : arg
+  const usage = ego
+    ? '用法：EGO筛选 浮士德 HE 烧伤；可加 觉醒:充能 侵蚀:束缚 费用:嫉妒2 第2页'
+    : '用法：饰品筛选 烧伤 3级 第2页（1–5级，可多关键词）'
+  if (!query) return usage
+  let rows = catalogIndex(db, ego)
+  for (const part of query.split(/\s+/)) {
+    const term = compact(part)
+    const level = !ego && term.match(/^(?:级别(\d+)|(\d+)级)$/)
+    const sinner = ego && db.resolveSinner(part)
+    const field = ego && term.match(/^(觉醒|侵蚀|费用|消耗)[:：](.*)$/)
+    if (level) {
+      const n = Number(level[1] || level[2])
+      if (!(n >= 1 && n <= 5)) return usage
+      rows = rows.filter(({item}) => item.rarity + 1 === n)
+    } else if (sinner) {
+      rows = rows.filter(({item}) => item.charId === sinner)
+    } else if (ego && /^(zayin|teth|he|waw|aleph)$/.test(term)) {
+      rows = rows.filter(({item}) => item.grade === term.toUpperCase())
+    } else if (field) {
+      const [, key, value] = field
+      if (!value) return usage
+      if (key === '费用' || key === '消耗') {
+        const cost = value.match(/^(暴怒|色欲|怠惰|暴食|忧郁|傲慢|嫉妒)(\d*)$/)
+        if (!cost) return usage
+        rows = rows.filter(({costs}) => costs.some(([name,n]) =>
+          name === cost[1] && (!cost[2] || n === Number(cost[2]))))
+      } else {
+        rows = rows.filter(row => row[key === '觉醒' ? 'awaken' : 'corrode'].includes(value))
+      }
+    } else {
+      rows = rows.filter(row => row.search.includes(term) || String(row.item.id) === term)
+    }
+  }
+  const label = ego ? 'E.G.O' : '饰品'
+  if (!rows.length) return '没有符合条件的' + label + '，请减少筛选条件。'
+  const pages = Math.ceil(rows.length / 8)
+  const page = Math.max(1, Math.min(pages, Number(pageArg?.[1] || 1)))
+  const start = (page - 1) * 8
+  const lines = rows.slice(start, start + 8).map(({item, costs}) => {
+    if (!ego) return item.id + ' · ' + item.name + ' · ' + (item.rarity + 1) + '级'
+    const cost = costs.map(([name,n]) => name + n).join(' ')
+    return [item.id, item.charName, item.name, item.grade, cost].filter(Boolean).join(' · ')
+  })
+  if (page < pages) lines.push('指令末尾加“第' + (page + 1) + '页”继续')
+  return ['【' + label + '筛选】共' + rows.length + '条 · 第' + page + '/' + pages + '页', ...lines,
+    '详情：' + label + ' ' + rows[start].item.id].join('\n')
+}
+
 export function extraCommand(input, db) {
-  const match = input.trim().match(/^(弱点|人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐|配队|抽卡|人格对比)(.*)$/)
+  const match = input.trim().match(/^(饰品筛选|e\.?g\.?o筛选|弱点|人格排行|人格筛选|技能计算|罪孽资源|镜牢推荐|配队|抽卡|人格对比)(.*)$/i)
   if (!match) return null
   if (input.length > 512) return '指令过长，请限制在512字内'
   if (!db.load()) return '图鉴数据加载失败'
   const [, command, tail] = match
   const arg = tail.trim()
+  if (command === '饰品筛选' || /^e/i.test(command)) return catalogFilter(arg, db, command !== '饰品筛选')
   switch (command) {
     case '弱点': return weakness(arg, db)
     case '人格排行':

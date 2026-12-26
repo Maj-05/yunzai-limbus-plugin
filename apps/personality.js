@@ -15,7 +15,7 @@ export class LimbusQuery extends plugin {
       rule: [
         { reg: `^${rulePrefix}人格对比\\s*(.*)$`, fnc: 'comparePersonality' },
         { reg: `^${rulePrefix}(?:人格(?!收藏|排行|筛选|对比)|身份)\\s*(.+)$`, fnc: 'queryPersonality' },
-        { reg: '^#?[1-8]$', fnc: 'selectNumber' }
+        { reg: '^(?:#?(?:[1-8])|#(?:limbus|Limbus|边狱|巴士)\\s*[1-8])$', fnc: 'selectNumber' }
       ]
     })
   }
@@ -100,7 +100,7 @@ export class LimbusQuery extends plugin {
   }
 
   async selectNumber() {
-    const q = this.e.msg.replace(/#/g, '').trim()
+    const q = this.e.msg.replace(/^#(?:limbus|边狱|巴士)?/i, '').trim()
     const n = parseInt(q, 10)
     if (!Number.isInteger(n) || n < 1) return false
     const sel = peekSelect(selectionKey(this.e))
@@ -109,7 +109,7 @@ export class LimbusQuery extends plugin {
     const pageSize = sel.pageSize || sel.ids.length
     const offset = (sel.page || 0) * pageSize
     const id = sel.ids[offset + n - 1]
-    if (id == null) { await this.reply('序号超出范围（1-' + Math.min(pageSize, sel.ids.length - offset) + '）'); return true }
+    if (n > pageSize || id == null) { await this.reply('序号超出范围（1-' + Math.min(pageSize, sel.ids.length - offset) + '）'); return true }
     const card = sel.render(id)
     if (!card) { await this.reply('数据缺失，请联系管理员更新图鉴'); clearSelect(selectionKey(this.e)); return true }
     clearSelect(selectionKey(this.e))
