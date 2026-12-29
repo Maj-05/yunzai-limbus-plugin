@@ -21,6 +21,7 @@ export class LimbusQuery extends plugin {
   }
 
   async queryPersonality() {
+    clearSelect(selectionKey(this.e))
     let q = this.e.msg.replace(new RegExp(`^${rulePrefix}(?:人格|身份)\\s*`, 'i'), '').trim()
     if (!q || q === '帮助') return false  // 帮助交给 help.js
     if (!db.load()) {

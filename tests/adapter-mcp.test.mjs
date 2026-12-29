@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -32,6 +33,8 @@ test('real stdio server negotiates legacy MCP, exposes tools and rejects invalid
     assert.equal(messages.length, 8)
     const byId = new Map(messages.map(m => [m.id, m]))
     assert.equal(byId.get(0).error.code, -32601)
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    assert.equal(byId.get(1).result.serverInfo.version, pkg.version)
     assert.equal(byId.get(1).result.protocolVersion, '2025-11-25')
     assert.equal(byId.get(2).result.tools.length, 2)
     assert.equal(byId.get(3).result.structuredContent.record.id, 10101)

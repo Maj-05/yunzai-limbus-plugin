@@ -72,6 +72,7 @@ export class LimbusQuery2 extends plugin {
   }
 
   async queryEgo() {
+    clearSelect(selectionKey(this.e))
     const raw = this._strip(this.e.msg, 'ego|E\.G\.O|EGO')
     // 罪人名 → 列出该罪人全部 EGO（图片列表），支持 #ego 良秀 WAW 按等级过滤
     // 尾部匹配 EGO 等级（ZAYIN/TETH/HE/WAW/ALEPH，大小写不限）
@@ -97,6 +98,7 @@ export class LimbusQuery2 extends plugin {
     )
   }
   async queryEnemy() {
+    clearSelect(selectionKey(this.e))
     const q = this._strip(this.e.msg, '敌人|abnormality')
     if (!db.load()) {
       await this.reply('图鉴数据未就绪，请联系管理员运行数据构建')
@@ -137,6 +139,7 @@ export class LimbusQuery2 extends plugin {
   }
 
   async queryGift() {
+    clearSelect(selectionKey(this.e))
     // 列表关键词兜底（#饰品 列表 等带空格写法）
     const raw = this._strip(this.e.msg, '饰品|egogift|EGO饰品')
     if (/^(列表|list|全部)$/i.test(raw)) return this.giftList()
@@ -205,6 +208,7 @@ export class LimbusQuery2 extends plugin {
   }
 
   async giftList() {
+    clearSelect(selectionKey(this.e))
     if (!db.load()) { await this.reply('图鉴数据未就绪'); return true }
     // #饰品列表 2 → 只显示级别2
     const m = this.e.msg.match(/(\d{1,2})\s*$/)

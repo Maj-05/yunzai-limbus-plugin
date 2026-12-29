@@ -24,7 +24,7 @@ test('AstrBot worker, isolated cursors, crash recovery, parallel replies and car
     return
   }
   const code = String.raw`
-import asyncio, pathlib, re, runpy, sys, types
+import asyncio, json, pathlib, re, runpy, shutil, sys, tempfile, types
 for name in ['astrbot', 'astrbot.api', 'astrbot.api.event', 'astrbot.api.star']:
     sys.modules[name] = types.ModuleType(name)
 sys.modules['astrbot.api'].logger = types.SimpleNamespace(error=print)
@@ -76,6 +76,27 @@ async def run():
         async def unavailable(*args): raise RuntimeError('no renderer')
         plugin.html_render = unavailable
         assert 'ID 10101' in await ask('图片 人格 10101')
+        for cmd in ['人格排行 速度', '人格筛选 破裂', 'E.G.O筛选 HE', '饰品筛选 烧伤', '#边狱人格排行 速度', '人格 10101']:
+            assert '第 1/' in await ask('人格 李箱', user='B')
+            assert '第 1/' in await ask('人格 李箱')
+            await ask(cmd)
+            assert '没有有效列表' in await ask('下一页'), cmd
+            assert '没有有效列表' in await ask('1'), cmd
+            assert '第 2/' in await ask('下一页', user='B')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for folder in ['lib', 'core', 'resources/data']:
+                shutil.copytree(plugin._root / folder, root / folder)
+            records = root / 'resources/data/personalities.json'
+            data = json.loads(records.read_text(encoding='utf8'))
+            records.write_text(json.dumps(data[::-1]), encoding='utf8')
+            await plugin._close()
+            plugin._root = root
+            assert '数据已变更' in await ask('1', user='B')
+            assert '没有有效列表' in await ask('上一页', user='B')
+            await plugin._close()
+            plugin._root = pathlib.Path.cwd()
+        await ask('人格 李箱')
         key = next(iter(plugin._sessions))
         plugin._sessions[key] = (0, plugin._sessions[key][1])
         assert '没有有效列表' in await ask('1')

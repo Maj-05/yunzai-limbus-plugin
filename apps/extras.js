@@ -1,6 +1,7 @@
 import { extraCommand } from '../core/extras.mjs'
 import db from '../lib/db.mjs'
 import { rulePrefix } from '../utils/common.js'
+import { clearSelect, selectionKey } from '../lib/selection.mjs'
 
 export class LimbusExtras extends plugin {
   constructor() {
@@ -17,6 +18,7 @@ export class LimbusExtras extends plugin {
     const query = this.e.msg.replace(new RegExp('^' + rulePrefix, 'i'), '').trim()
     const result = extraCommand(query, db)
     if (!result) return false
+    if (/^(?:人格排行|人格筛选|饰品筛选|e\.?g\.?o筛选)/i.test(query)) clearSelect(selectionKey(this.e))
     await this.reply(result)
     return true
   }
