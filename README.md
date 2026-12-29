@@ -1,6 +1,6 @@
 # limbus-plugin
 
-v2.4.0 提供共享本地查询核心、Yunzai 图鉴图片、DSH MCP 工具和 AstrBot 适配包。
+v2.4.1 提供共享本地查询核心、Yunzai 图鉴图片、DSH MCP 工具和 AstrBot 适配包。
 
 - 默认离线运行，优先本地参考数据，不自动拉取上游。
 - 黑金战术卡：人格、对比、搜索列表、配队、E.G.O、敌人和饰品。
