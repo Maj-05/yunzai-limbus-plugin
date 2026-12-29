@@ -169,11 +169,19 @@ class LimbusPlugin(Star):
                 request = {"kind": cursor["kind"], "query": cursor["query"], "page": page}
                 if cursor.get("favorites"):
                     request = {"favorites": await asyncio.to_thread(_favorite_store, key), "page": page}
-
+            request["revision"] = cursor.get("revision")
         payload = await self._exchange(request)
+        if payload.get("expired"):
+            self._sessions.pop(key, None)
         if not payload.get("ok"):
             return payload.get("error") or "查询失败"
         message = payload.get("text") or "图鉴返回了空结果"
+        advanced = re.match(
+            r"^[#/]?(?:(?:limbus|边狱|巴士)\s*)?\s*(?:人格排行|人格筛选|饰品筛选|e\.?g\.?o筛选)",
+            query, flags=re.I,
+        )
+        if key and (payload.get("directDetail") or advanced):
+            self._sessions.pop(key, None)
         if "cursor" in payload and key:
             self._sessions.pop(key, None)
             if payload["cursor"]["ids"]:

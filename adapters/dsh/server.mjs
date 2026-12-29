@@ -1,4 +1,7 @@
 import { LimbusService, formatResult } from '../../core/service.mjs'
+import { readFileSync } from 'node:fs'
+
+const serverVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
 
 export const toolDefinitions = [
   { name: 'limbus_query', description: 'Read local Limbus identities, E.G.O, enemies and gifts. Empty query lists records; page starts at 1; exact numeric ID gives full detail.',
@@ -27,7 +30,7 @@ export function createSession(service = new LimbusService()) {
       if (!request.params || typeof request.params.protocolVersion !== 'string') return error(-32602, 'protocolVersion is required')
       initialized = true
       const supported = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25']
-      return result({ protocolVersion: supported.includes(request.params.protocolVersion) ? request.params.protocolVersion : '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'limbus-offline', version: '2.0.0' } })
+      return result({ protocolVersion: supported.includes(request.params.protocolVersion) ? request.params.protocolVersion : '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'limbus-offline', version: serverVersion } })
     }
     if (!ready) return error(-32000, 'Initialize the connection first')
     if (request.method === 'tools/list') return result({ tools: toolDefinitions })
